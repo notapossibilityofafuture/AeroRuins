@@ -151,7 +151,7 @@ class VeilGenerator(val layer: Int) : ChunkGenerator() {
             if (inChunk(c[0] - 9, c[1] - 9) && random.nextInt(100) < 80)
                 Loot.chestAt(p, r, c[0] - 9, FLOOR + 1, c[1] - 9, "deep")
             if (inChunk(c[0] + 9, c[1] - 9) && random.nextInt(100) < 65)
-                Loot.mobAt(p, c[0] + 9, FLOOR + 1, c[1] - 9, org.bukkit.entity.EntityType.MAGMA_CUBE)
+                Loot.mobAt(p, r, c[0] + 9, FLOOR + 1, c[1] - 9, org.bukkit.entity.EntityType.MAGMA_CUBE)
             if (inChunk(c[0] + 38, c[1] + 38) && random.nextInt(100) < 55)
                 p.spawner(c[0] + 38, FLOOR + 1, c[1] + 38, org.bukkit.entity.EntityType.SKELETON)
             if (inChunk(c[0] + 42, c[1] + 42))

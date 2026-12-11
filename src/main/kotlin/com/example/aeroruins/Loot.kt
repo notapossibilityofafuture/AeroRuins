@@ -18,8 +18,8 @@ object Loot {
         return true
     }
 
-    fun mobAt(p: Place, x: Int, y: Int, z: Int, type: EntityType): Boolean {
-        if (java.util.concurrent.ThreadLocalRandom.current().nextDouble() >= Settings.structureMobRate) return false
+    fun mobAt(p: Place, random: Random, x: Int, y: Int, z: Int, type: EntityType): Boolean {
+        if (random.nextDouble() >= Settings.structureMobRate) return false
         if (!p.type(x, y - 1, z).isOccluding || !p.isAir(x, y, z) || !p.isAir(x, y + 1, z)) return false
         p.spawn(x, y, z, type)
         return true
@@ -42,7 +42,7 @@ object Loot {
             if (wantChest) {
                 if (chestAt(p, random, x, y, z, table)) c++
             } else if (m < mobCount && mobs.isNotEmpty()) {
-                if (mobAt(p, x, y, z, mobs[random.nextInt(mobs.size)])) m++
+                if (mobAt(p, random, x, y, z, mobs[random.nextInt(mobs.size)])) m++
             }
         }
     }
@@ -91,7 +91,7 @@ object Underground {
                 val x = bx + random.nextInt(16)
                 val z = bz + random.nextInt(16)
                 if (zoneAt(seed, x, z) == zone && okFloor(p.type(x, floorY, z)) &&
-                    Loot.mobAt(p, x, floorY + 1, z, mobs[random.nextInt(mobs.size)])
+                    Loot.mobAt(p, random, x, floorY + 1, z, mobs[random.nextInt(mobs.size)])
                 ) return@repeat
             }
         }
@@ -133,7 +133,7 @@ object Underground {
         p.set(x0 + 1, MF + 1, z0 + 2, Material.BARREL)
         p.set(x0 + w - 2, MF + 1, z0 + 2, Material.BARREL)
         p.chest(x0 + w / 2, MF + 1, z0 + d - 2, "north", "mall")
-        Loot.mobAt(p, x0 + 2, MF + 1, z0 + 3, EntityType.ZOMBIE_VILLAGER)
+        Loot.mobAt(p, random, x0 + 2, MF + 1, z0 + 3, EntityType.ZOMBIE_VILLAGER)
     }
 
     private fun caves(seed: Long, random: Random, p: Place, bx: Int, bz: Int, gen: AeroGenerator) {
@@ -159,7 +159,7 @@ object Underground {
                     if (Loot.chestAt(p, random, x, y, z, table)) chestDone = true
                 } else if (!mobDone && random.nextInt(100) < 40) {
                     val type = if (random.nextBoolean()) EntityType.SKELETON else EntityType.CAVE_SPIDER
-                    if (Loot.mobAt(p, x, y, z, type)) mobDone = true
+                    if (Loot.mobAt(p, random, x, y, z, type)) mobDone = true
                 }
                 break
             }

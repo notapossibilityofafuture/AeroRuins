@@ -86,7 +86,7 @@ Set these values in `plugins/AeroRuins/config.yml`:
 
 ```yaml
 datapack-auto-download: true
-datapack-url: "https://github.com/notapossibilityofafuture/AeroRuins/releases/download/v2.3.3/AeroRuins-datapack-v2.3.3.zip"
+datapack-url: "https://github.com/notapossibilityofafuture/AeroRuins/releases/download/v2.3.4/AeroRuins-datapack-v2.3.4.zip"
 datapack-file-name: aeroruins-datapack.zip
 datapack-timeout-seconds: 30
 datapack-max-size-mb: 64
@@ -202,7 +202,7 @@ Requirements: Java 21 and the included Gradle wrapper.
 The compiled plugin is created at:
 
 ```text
-build\libs\AeroRuins-2.3.3.jar
+build\libs\AeroRuins-2.3.4.jar
 ```
 
 ## Automated Tests

@@ -14,7 +14,7 @@ class AeroTestReportTest {
             finishedAt = Instant.parse("2026-12-10T20:00:05Z"),
             serverVersion = "Paper <test>",
             javaVersion = "21",
-            pluginVersion = "2.3.3",
+            pluginVersion = "2.3.4",
             totalGenerationNanos = 2_500_000L,
             checks = listOf(
                 AeroTestCheck("Bedrock", AeroTestStatus.PASS, "0 failures"),
@@ -84,7 +84,7 @@ class AeroTestReportTest {
             finishedAt = Instant.parse("2026-12-10T20:00:05Z"),
             serverVersion = "Paper 1.21.11",
             javaVersion = "21",
-            pluginVersion = "2.3.3",
+            pluginVersion = "2.3.4",
             totalGenerationNanos = 0,
             checks = listOf(AeroTestCheck("Run interrupted", AeroTestStatus.FAIL, "Plugin disabled")),
             layers = emptyList(),
