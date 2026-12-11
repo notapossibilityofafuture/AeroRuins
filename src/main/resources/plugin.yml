@@ -1,5 +1,5 @@
 name: AeroRuins
-version: 2.3.3
+version: 2.3.4
 main: com.example.aeroruins.AeroPlugin
 api-version: '1.21.11'
 authors:

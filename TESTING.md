@@ -115,7 +115,7 @@ the manifest so cleanup can be retried after everyone leaves. A new test is
 blocked while review worlds remain registered, preventing accidental overlap
 with previous inspections.
 
-1. Copy `build\libs\AeroRuins-2.3.3.jar` into the `plugins` directory of the
+1. Copy `build\libs\AeroRuins-2.3.4.jar` into the `plugins` directory of the
    disposable Paper 1.21.11 server.
 2. For an offline generation test, set `datapack-auto-download: false` in
    `plugins/AeroRuins/config.yml`. Test automatic download separately with a

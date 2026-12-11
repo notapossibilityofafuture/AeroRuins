@@ -78,6 +78,6 @@ object Cathedral {
             val z = z0 + 1 + random.nextInt(LEN - 2)
             if (p.isAir(x, low + 1, z)) p.set(x, low + 1, z, if (random.nextBoolean()) Material.COBWEB else Material.MOSS_CARPET)
         }
-        Loot.mobAt(p, ax, low + 1, az - 3, EntityType.SKELETON)
+        Loot.mobAt(p, random, ax, low + 1, az - 3, EntityType.SKELETON)
     }
 }

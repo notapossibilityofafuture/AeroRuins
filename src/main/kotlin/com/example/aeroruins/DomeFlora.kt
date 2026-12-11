@@ -22,7 +22,7 @@ object DomeFlora {
                 return@repeat
             }
             if (extra < 6) {
-                Loot.mobAt(p, x, FLOOR + 1, z, if (random.nextBoolean()) EntityType.ALLAY else EntityType.IRON_GOLEM)
+                Loot.mobAt(p, random, x, FLOOR + 1, z, if (random.nextBoolean()) EntityType.ALLAY else EntityType.IRON_GOLEM)
                 return@repeat
             }
 

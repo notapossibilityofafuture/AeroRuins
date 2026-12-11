@@ -402,10 +402,15 @@ internal class AeroTestRunner(private val plugin: AeroPlugin) {
             }
             val sharedKeys = first.chunks.keys intersect second.chunks.keys
             val matches = sharedKeys.count { first.chunks[it]?.fingerprint == second.chunks[it]?.fingerprint }
+            val mismatched = sharedKeys.filter { first.chunks[it]?.fingerprint != second.chunks[it]?.fingerprint }
+                .sortedWith(compareBy<Pair<Int, Int>> { it.first }.thenBy { it.second })
+                .take(9)
+            val mismatchDetails = if (mismatched.isEmpty()) "no mismatches" else
+                "mismatched chunks: " + mismatched.joinToString { "(${it.first},${it.second})" }
             run.checks += AeroTestCheck(
                 "${layerNames[layer]} order repeatability",
                 if (matches == 9) AeroTestStatus.PASS else AeroTestStatus.FAIL,
-                "$matches/${sharedKeys.size} sampled chunks have identical block/biome fingerprints in forward and reverse order."
+                "$matches/${sharedKeys.size} sampled chunks have identical block/biome fingerprints in forward and reverse order. $mismatchDetails."
             )
             val allSamples = first.chunks.values + second.chunks.values
             val bedrockMisses = allSamples.sumOf { it.bedrockFailures }

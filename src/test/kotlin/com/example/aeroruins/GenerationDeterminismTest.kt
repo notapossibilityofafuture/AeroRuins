@@ -7,6 +7,89 @@ import org.junit.jupiter.api.Test
 
 class GenerationDeterminismTest {
     @Test
+    fun surfaceOrderFingerprintIsStableAcrossSeedsAndChunkOrders() {
+        val seeds = listOf(-77123L, 0L, 77123L, 449021L, Long.MAX_VALUE)
+        val chunks = (-1..1).flatMap { cx -> (-1..1).map { cz -> cx to cz } }
+
+        for (seed in seeds) {
+            val forward = chunks.associateWith { (cx, cz) ->
+                surfaceFingerprint(seed, cx * 16 + 8, cz * 16 + 8)
+            }
+            chunks.asReversed().forEach { (cx, cz) ->
+                val x = cx * 16 + 8
+                val z = cz * 16 + 8
+                assertEquals(forward.getValue(cx to cz), surfaceFingerprint(seed, x, z),
+                    "Surface state changed with query order at seed=$seed chunk=($cx,$cz)")
+            }
+        }
+    }
+
+    @Test
+    fun generationCodeHasNoGlobalRandomOrWallClockSources() {
+        val files = listOf(
+            "AeroPopulator.kt",
+            "AeroGenerator.kt",
+            "DomeFlora.kt",
+            "Loot.kt",
+            "Cathedral.kt",
+            "City.kt",
+            "Village.kt",
+            "Ruins.kt",
+            "Towers.kt",
+            "Apartments.kt",
+            "Frames.kt",
+            "Salon.kt"
+        )
+        val forbidden = listOf("ThreadLocalRandom", "Math.random(", "System.currentTimeMillis(", "UUID.randomUUID(")
+
+        for (name in files) {
+            val source = java.io.File("src/main/kotlin/com/example/aeroruins/$name").readText()
+            for (pattern in forbidden) {
+                assertTrue(!source.contains(pattern),
+                    "$name contains nondeterministic generation source '$pattern'")
+            }
+        }
+    }
+
+    @Test
+    fun everyStructureMobSpawnCallReceivesAChunkRandom() {
+        val files = listOf(
+            "DomeFlora.kt",
+            "Loot.kt",
+            "Cathedral.kt",
+            "Veil.kt"
+        )
+        for (name in files) {
+            val source = java.io.File("src/main/kotlin/com/example/aeroruins/$name").readText()
+            val lines = source.lineSequence().filter { it.contains("mobAt(p,") }.toList()
+            lines.forEach { line ->
+                assertTrue(
+                    line.contains("mobAt(p, random") || line.contains("mobAt(p, r"),
+                    "$name has a mob spawn without the chunk Random: ${line.trim()}"
+                )
+            }
+        }
+    }
+
+    private fun surfaceFingerprint(seed: Long, x: Int, z: Int): String =
+        listOf(
+            Terrain.heightAt(seed, x, z),
+            Terrain.waterLevel(seed, x, z),
+            Terrain.isOcean(seed, x, z),
+            Terrain.isAlpine(seed, x, z),
+            ClimateMap.at(seed, x, z).id,
+            Realms.at(seed, x, z).name,
+            zoneAt(seed, x, z).name,
+            Roads.townFactor(seed, x, z)
+        ).joinToString("|")
+
+    @Test
+    fun surfaceGenerationUsesSeededRandomForStructureMobSpawns() {
+        val lootSource = java.io.File("src/main/kotlin/com/example/aeroruins/Loot.kt").readText()
+        assertTrue(!lootSource.contains("ThreadLocalRandom"))
+        assertTrue(lootSource.contains("fun mobAt(p: Place, random: Random"))
+    }
+    @Test
     fun cellCoordinatesUseFloorDivisionForNegativeAndExtremeValues() {
         assertEquals(0, cellOf(-CELL / 2))
         assertEquals(-1, cellOf(-CELL / 2 - 1))
