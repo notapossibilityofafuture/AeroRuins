@@ -1,0 +1,53 @@
+name: AeroRuins release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Build, test and verify plugin
+        run: bash ./gradlew clean build
+
+      - name: Generate datapack assets
+        shell: bash
+        run: |
+          mkdir -p build/release/datapack
+          python tools/gen_world.py build/release/datapack build/release/Climate.kt
+          python tools/gen_loot.py build/release/datapack
+          python tools/package_datapack.py build/release/datapack "build/release/AeroRuins-datapack-${GITHUB_REF_NAME#v}.zip"
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          gh release create "$GITHUB_REF_NAME" \
+            "build/libs/AeroRuins-${version}.jar" \
+            "build/release/AeroRuins-datapack-${version}.zip" \
+            --title "AeroRuins ${version}" \
+            --generate-notes
