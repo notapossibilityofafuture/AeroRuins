@@ -8,4 +8,13 @@ out/
 tools/__pycache__/
 src/main/resources/datapack/
 *.bak
-*.zip
+
+# API keys y secretos (no commitear credenciales)
+.env
+*.env
+*.key
+*.pem
+*.secret
+secrets/
+.claude/settings.json
+.mcp.json

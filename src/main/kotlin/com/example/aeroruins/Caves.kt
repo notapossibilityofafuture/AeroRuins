@@ -460,6 +460,39 @@ private fun roomsAt(seed: Long, wx: Int, wz: Int, salt: Int, yLow: Int, yHigh: I
 
 
 
+internal data class SinkholeProfile(
+    val centerX: Int,
+    val centerZ: Int,
+    val surfaceRadius: Double,
+    val depth: Int
+) {
+    fun radiusAt(surfaceY: Int, y: Int): Double {
+        val depth = (surfaceY - y).coerceAtLeast(0)
+        val funnel = (depth / 12.0).coerceIn(0.0, 1.0)
+        val eased = funnel * funnel * (3.0 - 2.0 * funnel)
+        return surfaceRadius + (1.5 - surfaceRadius) * eased
+    }
+
+    fun contains(x: Int, z: Int, surfaceY: Int, y: Int): Boolean {
+        if (y < surfaceY - depth || y > surfaceY) return false
+        val dx = (x - centerX).toDouble()
+        val dz = (z - centerZ).toDouble()
+        val radius = radiusAt(surfaceY, y)
+        return dx * dx + dz * dz <= radius * radius
+    }
+}
+
+internal fun sinkholeForCell(seed: Long, gridX: Int, gridZ: Int): SinkholeProfile? {
+    val hash = mix(seed, gridX, gridZ, 28)
+    if (Math.floorMod(hash, 100) >= 2) return null
+    return SinkholeProfile(
+        centerX = gridX * 48 + 10 + Math.floorMod(hash shr 8, 28),
+        centerZ = gridZ * 48 + 10 + Math.floorMod(hash shr 16, 28),
+        surfaceRadius = 3.0 + Math.floorMod(hash shr 4, 2),
+        depth = 18 + Math.floorMod(hash shr 20, 13)
+    )
+}
+
 internal fun AeroGenerator.applyCaves(
     info: WorldInfo, data: ChunkData, x: Int, z: Int, wx: Int, wz: Int, surface: Int, allowEntrance: Boolean,
     hardTop: Int = Int.MAX_VALUE
@@ -468,20 +501,10 @@ internal fun AeroGenerator.applyCaves(
     val open = allowEntrance && hardTop == Int.MAX_VALUE && surface > SEA_LEVEL + 1
 
     
-    var sink = false
-    if (open) {
-        val sgx = fdiv(wx, 48)
-        val sgz = fdiv(wz, 48)
-        val sh = mix(seed, sgx, sgz, 28)
-        if (sh % 100 < 12 && surface > SEA_LEVEL + 3) {
-            val scx = sgx * 48 + 10 + (sh shr 8) % 28
-            val scz = sgz * 48 + 10 + (sh shr 16) % 28
-            val sr = 3 + (sh shr 4) % 4
-            val ddx = wx - scx
-            val ddz = wz - scz
-            sink = ddx * ddx + ddz * ddz <= sr * sr
-        }
-    }
+    val sinkhole = if (open && surface > SEA_LEVEL + 3) {
+        sinkholeForCell(seed, fdiv(wx, 48), fdiv(wz, 48))
+    } else null
+    val sink = sinkhole?.contains(wx, wz, surface, surface) == true
     val entrance = open && (sink || pondNoise(seed, wx, wz) > 0.52)
 
     val minY = info.minHeight + 5
@@ -507,7 +530,9 @@ internal fun AeroGenerator.applyCaves(
         
         var carve = grid.carved(x, y, z, pen)
         
-        if (!carve && sink && y >= 14) carve = true
+        if (!carve && sink && y >= 14 && sinkhole?.contains(wx, wz, surface, y) == true) {
+            carve = true
+        }
         
         val rs = rooms
         if (!carve && rs != null) {

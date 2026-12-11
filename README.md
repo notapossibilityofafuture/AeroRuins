@@ -10,12 +10,12 @@ Developed by **notapossibilityofafuture**.
 
 | System | Description |
 |---|---|
-| Custom World Gen | Native terrain generation with custom climates, gentle hills, rivers, lakes and terrain variation. |
+| Custom World Gen | Native terrain generation with warped continents, mountain chains, foothills, rivers, lakes and custom climates. |
 | Liminal Zones | Backrooms, malls, quarries, flooded subway areas and abandoned urban spaces. |
 | The Veil | Three extra dimensions: Dermis, Hypodermis and Muscle, generated from the same world seed. |
 | Cave Field | Large caves, tunnels, canyons, underground lakes, lava, geodes and themed cave biomes. |
 | Ruins and Cities | Abandoned towns, villages, roads, towers, apartments, suburbs, domes and industrial ruins. |
-| Biome Datapack | 174 custom biomes with lightly colorful pastel palettes, dreamcore fog, particles, mob spawns and cave themes. |
+| Biome Datapack | 179 custom biomes with lightly colorful pastel palettes, dreamcore fog, particles, mob spawns and cave themes. |
 | Loot | Custom loot tables with equipment, enchanted books, rare items and themed supplies. |
 | Portals | Tears and portal platforms connect the surface with The Veil dimensions. |
 | Protection and Balance | Configurable mob rates, fauna density, chest rarity and structure spawning. |
@@ -48,6 +48,7 @@ new world after replacing or regenerating the datapack.
 ```text
 /aeroworld [name] [seed|random]
 /aerostudio <open|close> [seed|random]
+/aerotest [seed]
 /aerotp <town|city|village|tear|dome|garden|flowers|neighborhood|stronghold|...>
 /aeroveil <surface|dermis|hypodermis|muscle>
 ```
@@ -61,6 +62,15 @@ is shown in chat and saved in `plugins/AeroRuins/worlds.yml`.
 `/aerostudio open [seed]` creates a temporary preview world for testing a
 generator; `/aerostudio close` unloads and removes it. Studio worlds are not
 registered as production worlds.
+`/aerotest [seed]` runs an operator-only runtime diagnostic across Surface,
+Dermis, Hypodermis and Muscle. It samples nine chunks in forward and reverse
+order in isolated temporary worlds, compares seeded block/biome fingerprints,
+checks bedrock and floor samples, then removes only its marked temporary worlds.
+The HTML report is saved under `plugins/AeroRuins/reports/`; obtain it through
+the server host's file manager or file-transfer access. The command defaults to
+a random seed; provide a number to reproduce a report. A run measures 72 chunks
+across the four layers and may take several minutes; generation is spread over
+server ticks to avoid one long synchronous command.
 
 Use a unique base name such as `aeroworld` or `dream_world`. Names reserved for
 Veil layers (`dermis`, `hypodermis`, `muscle`, and names ending in
@@ -96,7 +106,6 @@ caves: true
 chests: true
 chest-rarity: 1.0
 mobs: true
-classic-structures: true
 liminal-chance: 12
 world-size: 20000
 dome-spacing: 7000
@@ -111,15 +120,11 @@ fauna-density: 1.0
 veil-dimensions: true
 ```
 
-`classic-structures` enables classic dungeon, mineshaft, ruined portal, outpost,
-pyramid, desert well, witch hut, igloo, jungle temple, the bundled
-`stronghold.schem` stronghold, the `19709.schem` water monument and the
-`trial-chamber.schem` underground trial chamber, plus rare procedural ancient
-cities. All four special structures use a 1% candidate roll and additional
-terrain checks, so they are extremely uncommon but not impossible. The monument
-is only selected when its complete footprint is over ocean terrain. Cave
-decorations are kept deliberately sparse so large caverns remain readable
-instead of becoming visually cluttered.
+`vanilla-structures` delegates structure placement to Minecraft, including
+desert pyramids, pillager outposts, igloos, jungle temples, strongholds,
+monuments, ancient cities and trial chambers. Their vanilla templates,
+placement rules, loot and spacing are preserved; AeroRuins no longer places
+hand-built substitutes for those structures.
 
 Villages use the official 1.21.11 NBT house pieces bundled in
 `src/main/resources/vanilla`, selecting the matching plains, desert, savanna,
@@ -129,11 +134,12 @@ plugin's deterministic roads, farms, villagers and village variants.
 See `src/main/resources/config.yml` for every available option.
 
 The default world profile uses a 50/50 mix: half of the exterior regions keep
-vanilla biome identities, half of cave regions use a restrained stone/deepslate
-palette, and vanilla structure placement is enabled on half of the chunks.
-The remaining regions use AeroRuins terrain, themed caves and custom structures.
-`vanilla-mix-chance` controls that ratio and does not switch terrain to vanilla
-height generation.
+vanilla biome identities and half of cave regions use a restrained
+stone/deepslate palette. Native structure placement is enabled independently;
+Minecraft applies its normal spacing and biome rules. The remaining regions use
+AeroRuins terrain, themed caves and custom structures. `vanilla-mix-chance`
+controls the biome and cave palette mix, not vanilla height generation or
+structure placement.
 
 The same value also controls the cave palette mix, so changing it to `0` keeps
 all cave styles custom and changing it to `100` uses the restrained vanilla
@@ -144,11 +150,17 @@ shrubs and trees. Terrain intentionally avoids the former extreme mountain
 peaks so settlements and vanilla-style structures can sit naturally on the
 landscape.
 
-The first level of The Veil (Dermis) also contains deterministic adventure
-dungeons: a central hub, four side chambers, a lava bridge room, a boss-style
-final chamber, branching corridors, loot, lights and hostile spawners. Their
-locations are derived from the world seed, so the same seed always produces
-the same layout.
+The first level of The Veil (Dermis) contains deterministic adventure dungeons:
+a central hub, side chambers, a lava bridge room, branching corridors, loot,
+lights and hostile spawners. The second level (Hypodermis) has a separate,
+seeded dungeon network with connected wings, a key chamber, an optional archive
+and a final arena; its orientation and room spacing vary between sites. The same
+seed always recreates the same layouts.
+
+Surface terrain combines warped continental shapes, ridged mountain chains,
+foothills, river valleys and lake basins. The warping is sampled from world
+coordinates (not chunk coordinates), keeping terrain and waterways continuous
+across chunk borders.
 
 ## Worldgen Editor
 
@@ -192,6 +204,29 @@ The compiled plugin is created at:
 ```text
 build\libs\AeroRuins-2.3.1.jar
 ```
+
+## Automated Tests
+
+Run the complete local verification, including unit tests and checks against the
+packaged plugin JAR, with:
+
+```powershell
+.\gradlew.bat clean build
+```
+
+For a quick unit-test-only run:
+
+```powershell
+.\gradlew.bat test
+```
+
+Test results are written to `build\reports\tests\test\index.html`. The test suite
+covers deterministic coordinate and terrain sampling, region and dome behavior,
+and Hypodermis dungeon layout and connectivity. The build also verifies that the
+plugin JAR contains its descriptor, configuration and bundled structure files.
+These checks do not replace Paper-server or in-game testing. See
+[`TESTING.md`](TESTING.md) for the repeatable server, visual and performance
+checklists and the test report template.
 
 ## Architecture
 

@@ -13,6 +13,11 @@ import kotlin.math.sqrt
 private fun fmod(a: Int, b: Int): Int = Math.floorMod(a, b)
 private fun fdiv(a: Int, b: Int): Int = Math.floorDiv(a, b)
 
+internal object VeilBiomeIds {
+    val HYPO = listOf("sterile_wards", "quarantine_wing", "bloodied_wards")
+    val MUSCLE = listOf("fleshy_downtown", "sinew_district", "rotted_arcade")
+}
+
 
 class Tear(val cx: Int, val cz: Int, val q: Double, val depth: Double, val dmax: Double, val dist: Double)
 
@@ -25,8 +30,11 @@ class Site(val cx: Int, val cz: Int, val dmax: Int)
 
 
 object Layers {
-    fun hypoVariant(seed: Long, x: Int, z: Int): Int = mix(seed, fdiv(x, 192), fdiv(z, 192), 160) % 5
-    fun muscleVariant(seed: Long, x: Int, z: Int): Int = mix(seed, fdiv(x, 192), fdiv(z, 192), 161) % 5
+    fun hypoVariant(seed: Long, x: Int, z: Int): Int =
+        Math.floorMod(mix(seed, fdiv(x, 192), fdiv(z, 192), 160), VeilBiomeIds.HYPO.size)
+
+    fun muscleVariant(seed: Long, x: Int, z: Int): Int =
+        Math.floorMod(mix(seed, fdiv(x, 192), fdiv(z, 192), 161), VeilBiomeIds.MUSCLE.size)
 
     
 

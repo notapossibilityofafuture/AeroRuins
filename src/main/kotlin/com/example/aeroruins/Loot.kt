@@ -13,7 +13,7 @@ object Loot {
     fun rare(random: Random, percent: Double): Boolean = random.nextDouble() * 100.0 < percent * Settings.chestScale
 
     fun chestAt(p: Place, random: Random, x: Int, y: Int, z: Int, table: String): Boolean {
-        if (!p.type(x, y - 1, z).isOccluding || !p.isAir(x, y, z)) return false
+        if (!Settings.chests || !p.type(x, y - 1, z).isOccluding || !p.isAir(x, y, z)) return false
         p.chest(x, y, z, face(random), table)
         return true
     }

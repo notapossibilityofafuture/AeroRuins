@@ -62,7 +62,10 @@ class VeilGenerator(val layer: Int) : ChunkGenerator() {
             data.setBlock(x, info.minHeight, z, Material.BEDROCK)
             when (layer) {
                 1 -> dermisColumn(info, data, x, z, wx, wz)
-                2 -> Layers.hospitalColumn(info, data, x, z, wx, wz)
+                2 -> {
+                    Layers.hospitalColumn(info, data, x, z, wx, wz)
+                    HypodermisDungeons.carve(info, data, x, z, wx, wz)
+                }
                 else -> Layers.muscleColumn(info, data, x, z, wx, wz)
             }
         }
@@ -156,6 +159,158 @@ class VeilGenerator(val layer: Int) : ChunkGenerator() {
         }
     }
 
+    object HypodermisDungeons {
+        private const val CELL = 384
+        private const val FLOOR = HOSP_F
+        private const val CEILING = FLOOR + 16
+
+        internal data class Layout(
+            val cx: Int,
+            val cz: Int,
+            val rotation: Int,
+            val sideSpan: Int,
+            val keySpan: Int,
+            val bossSpan: Int,
+            val archive: Boolean
+        )
+
+        internal fun layoutForCell(seed: Long, gx: Int, gz: Int): Layout? {
+            if (Math.floorMod(mix(seed, gx, gz, 911), 100) >= 12) return null
+            return Layout(
+                gx * CELL + CELL / 2,
+                gz * CELL + CELL / 2,
+                Math.floorMod(mix(seed, gx, gz, 912), 4),
+                34 + Math.floorMod(mix(seed, gx, gz, 913), 7),
+                34 + Math.floorMod(mix(seed, gx, gz, 914), 7),
+                40 + Math.floorMod(mix(seed, gx, gz, 915), 7),
+                Math.floorMod(mix(seed, gx, gz, 916), 2) == 0
+            )
+        }
+
+        internal fun local(layout: Layout, x: Int, z: Int): Pair<Int, Int> {
+            val dx = x - layout.cx
+            val dz = z - layout.cz
+            return when (layout.rotation) {
+                1 -> dz to -dx
+                2 -> -dx to -dz
+                3 -> -dz to dx
+                else -> dx to dz
+            }
+        }
+
+        internal fun world(layout: Layout, u: Int, v: Int): Pair<Int, Int> {
+            val (dx, dz) = when (layout.rotation) {
+                1 -> -v to u
+                2 -> -u to -v
+                3 -> v to -u
+                else -> u to v
+            }
+            return (layout.cx + dx) to (layout.cz + dz)
+        }
+
+        private fun inRoom(u: Int, v: Int, cx: Int, cz: Int, rx: Int, rz: Int): Boolean {
+            val dx = u - cx
+            val dz = v - cz
+            return dx * dx * rz * rz + dz * dz * rx * rx <= rx * rx * rz * rz
+        }
+
+        internal fun contains(layout: Layout, x: Int, z: Int): Boolean {
+            val (u, v) = local(layout, x, z)
+            val hub = inRoom(u, v, 0, 0, 11, 10)
+            val west = inRoom(u, v, -layout.sideSpan, 0, 11, 10)
+            val east = inRoom(u, v, layout.sideSpan, 0, 11, 10)
+            val keyRoom = inRoom(u, v, 0, -layout.keySpan, 10, 9)
+            val bossRoom = inRoom(u, v, 0, layout.bossSpan, 12, 11)
+            val spokes = (abs(v) <= 3 && u in -layout.sideSpan..layout.sideSpan) ||
+                (abs(u) <= 3 && v in -layout.keySpan..layout.bossSpan)
+            val archive = layout.archive &&
+                (inRoom(u, v, layout.sideSpan / 2, -layout.keySpan / 2, 8, 8) ||
+                    (abs(v + layout.keySpan / 2) <= 3 && u in 0..layout.sideSpan / 2))
+            return hub || west || east || keyRoom || bossRoom || spokes || archive
+        }
+
+        private fun featureChance(seed: Long, layout: Layout, salt: Int, percent: Int): Boolean =
+            Math.floorMod(mix(seed, layout.cx, layout.cz, salt), 100) < percent
+
+        private fun featureRandom(seed: Long, layout: Layout, salt: Int): Random =
+            Random(seed xor (layout.cx.toLong() shl 32) xor layout.cz.toLong() xor (salt.toLong() * -7046029254386353131L))
+
+        fun carve(info: WorldInfo, data: ChunkData, x: Int, z: Int, wx: Int, wz: Int) {
+            val gx = Math.floorDiv(wx, CELL)
+            val gz = Math.floorDiv(wz, CELL)
+            for (ix in gx - 1..gx + 1) for (iz in gz - 1..gz + 1) {
+                val layout = layoutForCell(info.seed, ix, iz) ?: continue
+                if (!contains(layout, wx, wz)) continue
+                val (u, v) = local(layout, wx, wz)
+                val bossRoom = inRoom(u, v, 0, layout.bossSpan, 12, 11)
+                val keyRoom = inRoom(u, v, 0, -layout.keySpan, 10, 9)
+                val archive = layout.archive &&
+                    inRoom(u, v, layout.sideSpan / 2, -layout.keySpan / 2, 8, 8)
+                val sideRoom = inRoom(u, v, -layout.sideSpan, 0, 11, 10) ||
+                    inRoom(u, v, layout.sideSpan, 0, 11, 10)
+                for (y in FLOOR - 1..CEILING) {
+                    val shell = y == FLOOR - 1 || y == CEILING
+                    val floorMat = when {
+                        bossRoom -> Material.END_STONE_BRICKS
+                        keyRoom -> Material.QUARTZ_BLOCK
+                        archive -> Material.AMETHYST_BLOCK
+                        sideRoom -> Material.CALCITE
+                        else -> Material.SMOOTH_QUARTZ
+                    }
+                    data.setBlock(x, y, z, if (shell) Material.POLISHED_BASALT else if (y == FLOOR) floorMat else Material.AIR)
+                }
+            }
+        }
+
+        fun populate(seed: Long, p: Place, bx: Int, bz: Int) {
+            val gx = Math.floorDiv(bx + 8, CELL)
+            val gz = Math.floorDiv(bz + 8, CELL)
+            val layout = layoutForCell(seed, gx, gz) ?: return
+            fun inChunk(x: Int, z: Int): Boolean =
+                x in bx..bx + 15 && z in bz..bz + 15
+            fun placeAt(u: Int, v: Int, action: (Int, Int) -> Unit) {
+                val (x, z) = world(layout, u, v)
+                if (inChunk(x, z)) action(x, z)
+            }
+
+            placeAt(0, 0) { x, z ->
+                p.set(x, FLOOR + 4, z, Material.SEA_LANTERN)
+            }
+            placeAt(-5, 0) { x, z ->
+                if (featureChance(seed, layout, 917, 70)) {
+                    Loot.chestAt(p, featureRandom(seed, layout, 917), x, FLOOR + 1, z, "hypodermis_key")
+                }
+            }
+            placeAt(0, -layout.keySpan) { x, z ->
+                p.set(x, FLOOR + 2, z, Material.SEA_LANTERN)
+            }
+            placeAt(3, -layout.keySpan) { x, z ->
+                if (featureChance(seed, layout, 918, 85)) {
+                    Loot.chestAt(p, featureRandom(seed, layout, 918), x, FLOOR + 1, z, "hypodermis_key")
+                }
+            }
+            placeAt(-layout.sideSpan, 0) { x, z ->
+                p.spawner(x, FLOOR + 1, z, org.bukkit.entity.EntityType.HUSK)
+            }
+            placeAt(layout.sideSpan, 0) { x, z ->
+                p.spawner(x, FLOOR + 1, z, org.bukkit.entity.EntityType.STRAY)
+            }
+            if (layout.archive) {
+                placeAt(layout.sideSpan / 2, -layout.keySpan / 2) { x, z ->
+                    Loot.chestAt(p, featureRandom(seed, layout, 919), x, FLOOR + 1, z, "hypodermis_key")
+                }
+            }
+            placeAt(-4, layout.bossSpan) { x, z ->
+                if (featureChance(seed, layout, 920, 80)) {
+                    Loot.chestAt(p, featureRandom(seed, layout, 920), x, FLOOR + 1, z, "hypodermis_boss")
+                }
+            }
+            placeAt(4, layout.bossSpan) { x, z ->
+                p.spawner(x, FLOOR + 1, z, org.bukkit.entity.EntityType.WITHER_SKELETON)
+            }
+        }
+    }
+
     private fun chamber(data: ChunkData, x: Int, z: Int, dx: Int, dz: Int, up: Boolean?) {
         if (dx * dx + dz * dz > 100) return
         for (y in DERMIS_F - 4 until DERMIS_F) data.setBlock(x, y, z, Material.STONE)
@@ -184,7 +339,10 @@ class VeilPopulator(private val layer: Int) : BlockPopulator() {
                 Ores.populate(random, p, bx, bz, info.minHeight, Climate.OLD_OAK_FOREST)
                 VeilGenerator.DermisDungeons.populate(seed, random, p, bx, bz)
             }
-            2 -> Layers.furnish(seed, random, p, bx, bz) 
+            2 -> {
+                Layers.furnish(seed, random, p, bx, bz)
+                VeilGenerator.HypodermisDungeons.populate(seed, p, bx, bz)
+            }
             else -> Unit
         }
     }

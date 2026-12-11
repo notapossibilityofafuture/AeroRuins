@@ -17,16 +17,17 @@ import java.util.concurrent.ConcurrentHashMap
 
 object BiomeIds {
     val SURFACE: List<String> = Climate.entries.map { it.id }                                         
-    val WATER = listOf("still_lake", "deep_lake", "marsh_water", "cold_water")                          
+    val WATER = listOf("still_lake", "deep_lake", "marsh_water", "cold_water")
+    val MOUNTAINS = listOf("alpine_foothills", "alpine_slopes", "alpine_peaks")
     val SPECIAL = listOf("fluorescent_suburb", "torn_veil")                                             
-    val HYPO = listOf("sterile_wards", "quarantine_wing", "bloodied_wards")                             
-    val MUSCLE = listOf("fleshy_downtown", "sinew_district", "rotted_arcade")                           
+    val HYPO = VeilBiomeIds.HYPO
+    val MUSCLE = VeilBiomeIds.MUSCLE
     val DOME = listOf("sunlit_plaza", "crystal_atrium", "aqua_conservatory", "pearl_arboretum")         
     val BACKROOMS = listOf("levelzero_lobby", "damp_annex", "greenroom_garden", "flicker_wing", "pedestrian_underpass", "flooded_subway") 
     val MALL = listOf("atrium_concourse", "fountain_court", "deadmall_east", "skylight_arcade")         
     val QUARRY = listOf("chalk_quarry", "flooded_pit", "daisy_cavern")                                  
     val CAVES: List<String> = CaveStyles.BIOMES                                                         
-    val ALL: List<String> = SURFACE + WATER + SPECIAL + HYPO + MUSCLE + DOME + BACKROOMS + MALL + QUARRY + CAVES 
+    val ALL: List<String> = SURFACE + WATER + MOUNTAINS + SPECIAL + HYPO + MUSCLE + DOME + BACKROOMS + MALL + QUARRY + CAVES
 }
 
 class AeroBiomeProvider : BiomeProvider() {
@@ -40,14 +41,29 @@ class AeroBiomeProvider : BiomeProvider() {
     private fun outdoor(seed: Long, x: Int, y: Int, z: Int): Biome {
         val c = ClimateMap.at(seed, x, z)
         if (ClimateMap.useVanilla(seed, x, z)) return c.fallback
-        if (y in 46..SEA_LEVEL && !c.gloom) {
+        val waterLevel = if (y in (SEA_LEVEL - 8)..(SEA_LEVEL + 107)) {
+            Terrain.waterLevel(seed, x, z)
+        } else {
+            null
+        }
+        val waterDepth = if (Terrain.isOcean(seed, x, z)) 16 else 8
+        if (waterLevel != null && y in (waterLevel - waterDepth)..waterLevel && !c.gloom) {
             val id = when {
-                y <= 52 -> "deep_lake"
+                y <= waterLevel - 5 -> "deep_lake"
                 c.warm -> "marsh_water"
                 c.cold -> "cold_water"
                 else -> "still_lake"
             }
             return pick(id, Biome.RIVER)
+        }
+        val surfaceHeight = Terrain.natural(seed, x, z)
+        if (Terrain.isAlpine(seed, x, z)) {
+            return when {
+                surfaceHeight >= SEA_LEVEL + 78.0 -> pick(BiomeIds.MOUNTAINS[2], Biome.JAGGED_PEAKS)
+                surfaceHeight >= SEA_LEVEL + 64.0 -> pick(BiomeIds.MOUNTAINS[1], Biome.SNOWY_SLOPES)
+                c.cold -> pick(BiomeIds.MOUNTAINS[0], Biome.GROVE)
+                else -> pick(BiomeIds.MOUNTAINS[0], Biome.MEADOW)
+            }
         }
         if (Layers.tearAt(seed, x, z) != null) return pick("torn_veil", c.fallback)
         if (Suburb.fieldAt(seed, x, z)) return pick("fluorescent_suburb", c.fallback)
@@ -173,11 +189,7 @@ class AeroGenerator(private val wideCaves: Boolean = false) : ChunkGenerator() {
 
     
     override fun shouldGenerateStructures(worldInfo: WorldInfo, random: Random, chunkX: Int, chunkZ: Int): Boolean =
-        Settings.vanillaStructures &&
-            Math.floorMod(
-                mix(worldInfo.seed, Math.floorDiv(chunkX, 16), Math.floorDiv(chunkZ, 16), 901),
-                100
-            ) < Settings.vanillaMixChance
+        Settings.vanillaStructures
 
     override fun getFixedSpawnLocation(world: World, random: Random): Location {
         val h = maxOf(heightAt(world.seed, 0, 0), SEA_LEVEL)
