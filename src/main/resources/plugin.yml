@@ -23,9 +23,16 @@ commands:
   aeroveil:
     description: Teletransporta a otra dimension de The Veil
     usage: /aeroveil <surface|dermis|hypodermis|muscle>
+  aerotest:
+    description: Ejecuta una prueba automatizada, genera un informe HTML y permite inspeccionar sus mundos
+    usage: /aerotest [semilla] | tp <surface|dermis|hypodermis|muscle> | cleanup
+    permission: aeroruins.test
 permissions:
   aeroruins.create:
     description: Crear mundos con /aeroworld
+    default: op
+  aeroruins.test:
+    description: Ejecutar pruebas de generación AeroRuins
     default: op
   aeroruins.tp.*:
     description: Todos los destinos de /aerotp

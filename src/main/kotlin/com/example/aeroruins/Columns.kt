@@ -32,23 +32,43 @@ internal fun rockColumn(info: WorldInfo, data: ChunkData, x: Int, z: Int, wx: In
 }
 
 
-internal fun AeroGenerator.baseGround(info: WorldInfo, data: ChunkData, x: Int, z: Int, wx: Int, wz: Int): Int {
+internal fun AeroGenerator.baseGround(
+    info: WorldInfo,
+    data: ChunkData,
+    x: Int,
+    z: Int,
+    wx: Int,
+    wz: Int,
+    fillSurfaceWater: Boolean = true
+): Int {
     val h = heightAt(info.seed, wx, wz)
     rockColumn(info, data, x, z, wx, wz, h - 3)
+    val oceanFloor = fillSurfaceWater && h < SEA_LEVEL && Terrain.isOcean(info.seed, wx, wz)
     val beach = h <= SEA_LEVEL + 1
-    val climate = ClimateMap.at(info.seed, wx, wz)
-    data.setRegion(x, h - 3, z, x + 1, h, z + 1, if (beach) Material.SAND else Material.DIRT)
+    val mountain = Terrain.isMountainArea(info.seed, wx, wz)
+    val alpine = Terrain.isAlpine(info.seed, wx, wz)
+    val soil = when {
+        oceanFloor -> Terrain.oceanFloorMaterial(info.seed, wx, wz)
+        mountain && h > SEA_LEVEL + 46 -> Material.STONE
+        beach -> Material.SAND
+        else -> Material.DIRT
+    }
+    data.setRegion(x, h - 3, z, x + 1, h, z + 1, soil)
     val roadTop = if (h > SEA_LEVEL) Roads.surface(info.seed, wx, wz) else null
     data.setBlock(
         x, h, z,
         when {
             roadTop != null -> roadTop
-            beach -> Material.SAND
-            climate.cold && h > SEA_LEVEL + 18 -> Material.SNOW_BLOCK
+            beach -> soil
+            alpine && h > SEA_LEVEL + 74 -> Material.SNOW_BLOCK
+            mountain && h > SEA_LEVEL + 46 -> Material.STONE
             else -> Material.GRASS_BLOCK
         }
     )
-    if (h < SEA_LEVEL) data.setRegion(x, h + 1, z, x + 1, SEA_LEVEL + 1, z + 1, Material.WATER)
+    val waterLevel = if (fillSurfaceWater && roadTop == null) Terrain.waterLevel(info.seed, wx, wz) else null
+    if (waterLevel != null && waterLevel > h) {
+        data.setRegion(x, h + 1, z, x + 1, waterLevel + 1, z + 1, Material.WATER)
+    }
     return h
 }
 
@@ -131,7 +151,7 @@ internal fun AeroGenerator.domeColumn(
 
 internal fun AeroGenerator.mallColumn(info: WorldInfo, data: ChunkData, x: Int, z: Int, wx: Int, wz: Int) {
     val seed = info.seed
-    val h = baseGround(info, data, x, z, wx, wz)
+    val h = baseGround(info, data, x, z, wx, wz, fillSurfaceWater = false)
     if (Settings.caves) applyCaves(info, data, x, z, wx, wz, h, false, MF - 5) 
 
     val edge = zoneAt(seed, wx - 1, wz) != Zone.MALL || zoneAt(seed, wx + 1, wz) != Zone.MALL ||
@@ -211,7 +231,7 @@ internal fun AeroGenerator.mallColumn(info: WorldInfo, data: ChunkData, x: Int, 
 
 internal fun AeroGenerator.quarryColumn(info: WorldInfo, data: ChunkData, x: Int, z: Int, wx: Int, wz: Int) {
     val seed = info.seed
-    val h = baseGround(info, data, x, z, wx, wz) 
+    val h = baseGround(info, data, x, z, wx, wz, fillSurfaceWater = false)
     if (Settings.caves) applyCaves(info, data, x, z, wx, wz, h, false, QF - 5) 
     val variant = quarryVariant(seed, wx, wz)
 

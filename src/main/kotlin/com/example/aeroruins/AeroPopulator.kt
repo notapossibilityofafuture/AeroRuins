@@ -19,40 +19,41 @@ class AeroPopulator(private val gen: AeroGenerator) : BlockPopulator() {
 
         when (zoneAt(seed, bx + 8, bz + 8)) {
             Zone.JUNGLE -> {
-                val realm = Realms.at(seed, bx + 8, bz + 8)
-                if (Suburb.fieldAt(seed, bx + 8, bz + 8)) {
-                    
-                    Suburb.ceiling(seed, p, bx, bz)
-                    if (random.nextInt(100) < 55) Suburb.house(seed, random, p, bx, bz, gen, decay = 15)
-                } else if (realm == Realm.NEIGHBORHOOD) {
-                    
-                    Roads.decorate(seed, random, p, bx, bz, gen)
-                    if (random.nextInt(100) < 65) Neighborhood.lot(seed, random, p, bx, bz, gen)
-                } else if (realm == Realm.GARDEN) {
-                    Garden.maybe(seed, random, p, bx, bz, gen) 
-                    if (random.nextInt(100) < 4) Ruins.maybe(seed, random, p, bx, bz, gen, false)
-                } else if (realm == Realm.FLOWERS) {
-                    if (random.nextInt(100) < 3) Garden.maybe(seed, random, p, bx, bz, gen) 
-                } else if (Roads.townFactor(seed, bx + 8, bz + 8) > 0.25) {
-                    
-                    Roads.decorate(seed, random, p, bx, bz, gen)
-                    if (random.nextInt(100) < 55) City.lot(seed, random, p, bx, bz, gen)
-                } else {
-                    Roads.decorate(seed, random, p, bx, bz, gen)
-                    Village.populate(seed, random, p, bx, bz, gen) 
-                    val gloom = ClimateMap.at(seed, bx + 8, bz + 8).gloom
-                    val ruin = Ruins.maybe(seed, random, p, bx, bz, gen, gloom)
-                    val roll = if (ruin) 100 else random.nextInt(1000)
-                    
-                    val m = if (gloom) 2 else 1
-                    when {
-                        roll < 4 * m -> Tokyo3.build(seed, random, p, bx, bz, gen)
-                        roll < 8 * m -> Cathedral.build(seed, random, p, bx, bz, gen)
-                        roll < 8 * m + 25 * m -> Towers.build(seed, random, p, bx, bz, gen)
-                        roll < 8 * m + 70 * m -> Apartments.build(seed, random, p, bx, bz, gen)
-                        roll < 8 * m + 90 * m -> Frames.build(seed, random, p, bx, bz, gen)
-                        roll < 8 * m + 100 * m -> Salon.build(seed, random, p, bx, bz, gen)
-                        else -> Unit
+                if (!Terrain.isMountainArea(seed, bx + 8, bz + 8)) {
+                    val realm = Realms.at(seed, bx + 8, bz + 8)
+                    if (Suburb.fieldAt(seed, bx + 8, bz + 8)) {
+                        Suburb.ceiling(seed, p, bx, bz)
+                        if (random.nextInt(100) < 55) Suburb.house(seed, random, p, bx, bz, gen, decay = 15)
+                    } else if (realm == Realm.NEIGHBORHOOD) {
+                        if (Roads.townFactor(seed, bx + 8, bz + 8) > 0.35) {
+                            Roads.decorate(seed, random, p, bx, bz, gen)
+                            if (random.nextInt(100) < 3) Neighborhood.lot(seed, random, p, bx, bz, gen)
+                        }
+                    } else if (realm == Realm.GARDEN) {
+                        Garden.maybe(seed, random, p, bx, bz, gen)
+                        if (random.nextInt(100) < 4) Ruins.maybe(seed, random, p, bx, bz, gen, false)
+                    } else if (realm == Realm.FLOWERS) {
+                        if (random.nextInt(100) < 3) Garden.maybe(seed, random, p, bx, bz, gen)
+                    } else if (realm == Realm.TRANSITION) {
+                        Unit
+                    } else if (Roads.townFactor(seed, bx + 8, bz + 8) > 0.45) {
+                        Roads.decorate(seed, random, p, bx, bz, gen)
+                        if (random.nextInt(100) < 3) City.lot(seed, random, p, bx, bz, gen)
+                    } else {
+                        Village.populate(seed, random, p, bx, bz, gen)
+                        val gloom = ClimateMap.at(seed, bx + 8, bz + 8).gloom
+                        val ruin = Ruins.maybe(seed, random, p, bx, bz, gen, gloom)
+                        val roll = if (ruin) 100 else random.nextInt(10000)
+                        val m = if (gloom) 1 else 1
+                        when {
+                            roll < 2 * m -> Tokyo3.build(seed, random, p, bx, bz, gen)
+                            roll < 4 * m -> Cathedral.build(seed, random, p, bx, bz, gen)
+                            roll < 4 * m + 10 * m -> Towers.build(seed, random, p, bx, bz, gen)
+                            roll < 4 * m + 25 * m -> Apartments.build(seed, random, p, bx, bz, gen)
+                            roll < 4 * m + 35 * m -> Frames.build(seed, random, p, bx, bz, gen)
+                            roll < 4 * m + 40 * m -> Salon.build(seed, random, p, bx, bz, gen)
+                            else -> Unit
+                        }
                     }
                 }
             }
@@ -60,7 +61,6 @@ class AeroPopulator(private val gen: AeroGenerator) : BlockPopulator() {
             else -> Unit 
         }
 
-        Classics.populate(seed, random, p, bx, bz, gen) 
         Fauna.populate(seed, random, p, bx, bz, gen)   
         Scatter.populate(seed, random, p, bx, bz, gen) 
         Ores.populate(random, p, bx, bz, info.minHeight, ClimateMap.at(seed, bx + 8, bz + 8))
@@ -70,6 +70,7 @@ class AeroPopulator(private val gen: AeroGenerator) : BlockPopulator() {
     
     private fun plantTrees(seed: Long, random: Random, p: Place, bx: Int, bz: Int) {
         if (!gen.usesTerrain(seed, bx + 8, bz + 8)) return
+        if (Terrain.isAlpine(seed, bx + 8, bz + 8)) return
         val c0 = ClimateMap.at(seed, bx + 8, bz + 8)
         val n = (c0.density * (0.8 + random.nextDouble() * 1.8)).toInt()
         repeat(n) {
@@ -103,21 +104,33 @@ class AeroPopulator(private val gen: AeroGenerator) : BlockPopulator() {
     }
 
     private fun groundCover(seed: Long, random: Random, p: Place, bx: Int, bz: Int) {
-        val realm = Realms.at(seed, bx + 8, bz + 8)
-        val attempts = when (realm) {
-            Realm.FLOWERS -> 190 
-            Realm.GARDEN -> 70
-            else -> 72
+        val densityGrid = Array(5) { gridX ->
+            DoubleArray(5) { gridZ ->
+                Realms.groundCoverChance(seed, bx + gridX * 4, bz + gridZ * 4)
+            }
         }
-        repeat(attempts) {
+        repeat(190) {
             val x = bx + random.nextInt(16)
             val z = bz + random.nextInt(16)
+            val localX = x - bx
+            val localZ = z - bz
+            val gridX = localX / 4
+            val gridZ = localZ / 4
+            val fractionX = (localX % 4) / 4.0
+            val fractionZ = (localZ % 4) / 4.0
+            val low = densityGrid[gridX][gridZ] * (1.0 - fractionX) +
+                densityGrid[gridX + 1][gridZ] * fractionX
+            val high = densityGrid[gridX][gridZ + 1] * (1.0 - fractionX) +
+                densityGrid[gridX + 1][gridZ + 1] * fractionX
+            val chance = low * (1.0 - fractionZ) + high * fractionZ
+            if (random.nextDouble() >= chance) return@repeat
             if (!gen.isOpenAir(seed, x, z)) return@repeat
             val h = gen.surfaceY(seed, x, z)
 
-            if (gen.usesTerrain(seed, x, z) && h < SEA_LEVEL) {
-                if (random.nextInt(100) < 4 && p.type(x, SEA_LEVEL, z) == Material.WATER && p.isAir(x, SEA_LEVEL + 1, z)) {
-                    p.set(x, SEA_LEVEL + 1, z, Material.LILY_PAD)
+            val waterLevel = Terrain.waterLevel(seed, x, z)
+            if (waterLevel != null && h < waterLevel) {
+                if (Terrain.isOcean(seed, x, z)) {
+                    seedOceanLife(seed, random, p, x, h, z, waterLevel)
                 }
                 return@repeat
             }
@@ -136,6 +149,29 @@ class AeroPopulator(private val gen: AeroGenerator) : BlockPopulator() {
                     r < floraChance + 76 -> bush(p, random, x, h + 1, z)
                     else -> Unit
                 }
+            }
+        }
+    }
+
+    private fun seedOceanLife(seed: Long, random: Random, p: Place, x: Int, floorY: Int, z: Int, waterLevel: Int) {
+        val depth = waterLevel - floorY
+        if (depth < 2 || Math.floorMod(mix(seed, Math.floorDiv(x, 8), Math.floorDiv(z, 8), 835), 100) >= 68) {
+            return
+        }
+        val y = floorY + 1
+        if (p.type(x, y, z) != Material.WATER) return
+
+        if (depth < 5 || random.nextInt(100) < 24) {
+            if (depth < 5 || random.nextInt(100) < 62) {
+                p.set(x, y, z, Material.SEAGRASS)
+                return
+            }
+        }
+
+        val height = minOf(depth - 1, 1 + random.nextInt(5))
+        if ((1..height).all { p.type(x, y + it, z) == Material.WATER }) {
+            for (offset in 0 until height) {
+                p.set(x, y + offset, z, Material.KELP)
             }
         }
     }

@@ -14,7 +14,6 @@ mob-spawn-rate: 0.25
 structure-mob-rate: 0.4
 veil-dimensions: true
 suburb-ceilings: false
-classic-structures: true
 fauna-density: 1.0
 datapack-auto-download: true
 datapack-url: https://github.com/notapossibilityofafuture/AeroRuins/releases/download/v2.3.0/AeroRuins-datapack-v2.3.0.zip

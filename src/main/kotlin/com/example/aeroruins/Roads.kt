@@ -18,8 +18,7 @@ class RoadHit(val dist: Double, val y: Int, val half: Int, val blend: Int, val l
 
 object Roads {
     private const val STEP = 16
-    private const val HW_HIGH = 3
-    private const val BL_HIGH = 7
+    private const val LOCAL_SPACING = 64
     private const val HW_LOCAL = 2
     private const val BL_LOCAL = 4
 
@@ -37,12 +36,19 @@ object Roads {
         return k.toDouble() * spacing() + offset(seed, axis, k) + sin(t * 0.0045 + p1) * 28.0 + sin(t * 0.013 + p2) * 9.0
     }
 
+    private fun localCenter(seed: Long, axis: Int, k: Int, t: Int): Double {
+        val offset = Math.floorMod(mix(seed, k, axis, 131), 17) - 8
+        val p1 = (mix(seed, k, axis, 132) % 628) / 100.0
+        val p2 = (mix(seed, k, axis, 133) % 628) / 100.0
+        return k.toDouble() * LOCAL_SPACING + offset + sin(t * 0.009 + p1) * 5.0 + sin(t * 0.021 + p2) * 1.5
+    }
+
     private fun raw(seed: Long, local: Boolean, axis: Int, k: Int, i: Int): Int {
         val key = (((seed * 1000003L + (if (local) 2 else 0) + axis) * 1000003L) + k) * 1000003L + i
         val cached = samples[key]
         if (cached != null) return cached
         val t = i * STEP
-        val c = if (local) k * 48 else Math.round(center(seed, axis, k, t)).toInt()
+        val c = if (local) Math.round(localCenter(seed, axis, k, t)).toInt() else Math.round(center(seed, axis, k, t)).toInt()
         val px = if (axis == 0) t else c
         val pz = if (axis == 0) c else t
         val v = Terrain.natural(seed, px, pz).toInt()
@@ -59,7 +65,13 @@ object Roads {
     
     private fun roadY(seed: Long, local: Boolean, axis: Int, k: Int, t: Int): Int? {
         val i0 = Math.floorDiv(t, STEP)
-        if (raw(seed, local, axis, k, i0) >= SEA_LEVEL + 22 || raw(seed, local, axis, k, i0 + 1) >= SEA_LEVEL + 22) return null
+        val midpoint = t + STEP / 2
+        val across = if (local) Math.round(localCenter(seed, axis, k, midpoint)).toInt()
+        else Math.round(center(seed, axis, k, midpoint)).toInt()
+        val sampleX = if (axis == 0) midpoint else across
+        val sampleZ = if (axis == 0) across else midpoint
+        if (Terrain.isMountainArea(seed, sampleX, sampleZ)) return null
+        if (raw(seed, local, axis, k, i0) >= SEA_LEVEL + 80 || raw(seed, local, axis, k, i0 + 1) >= SEA_LEVEL + 80) return null
         val f = (t - i0 * STEP) / STEP.toDouble()
         val a = smoothY(seed, local, axis, k, i0)
         val b = smoothY(seed, local, axis, k, i0 + 1)
@@ -67,22 +79,16 @@ object Roads {
     }
 
     private inline fun forEachRoad(seed: Long, x: Int, z: Int, action: (RoadHit) -> Unit) {
+        if (Settings.townChance <= 0 || townFactor(seed, x, z) <= 0.10 || Terrain.isMountainArea(seed, x, z)) return
         for (axis in 0..1) {
             val along = if (axis == 0) x else z
             val across = if (axis == 0) z else x
-            val sp = spacing()
-            val k0 = Math.floorDiv(across, sp)
+            val k0 = Math.floorDiv(across, LOCAL_SPACING)
             for (k in k0 - 1..k0 + 1) {
-                val d = abs(across - center(seed, axis, k, along))
-                if (d >= HW_HIGH + BL_HIGH) continue
-                val y = roadY(seed, false, axis, k, along) ?: continue
-                action(RoadHit(d, y, HW_HIGH, BL_HIGH, false, axis, along))
-            }
-            val kl = Math.floorDiv(across + 24, 48)
-            val dl = abs(across - kl * 48.0)
-            if (dl < HW_LOCAL + BL_LOCAL && townFactor(seed, x, z) > 0.30) {
-                val y = roadY(seed, true, axis, kl, along) ?: continue
-                action(RoadHit(dl, y, HW_LOCAL, BL_LOCAL, true, axis, along))
+                val d = abs(across - localCenter(seed, axis, k, along))
+                if (d >= HW_LOCAL + BL_LOCAL) continue
+                val y = roadY(seed, true, axis, k, along) ?: continue
+                action(RoadHit(d, y, HW_LOCAL, BL_LOCAL, true, axis, along))
             }
         }
     }
@@ -96,7 +102,8 @@ object Roads {
         val key = ((seed * 1000003L + a) * 1000003L) + b
         val ok = townOk.getOrPut(key) {
             val hgt = Terrain.natural(seed, ix, iz)
-            hgt in (SEA_LEVEL + 3.0)..90.0 && domeBlend(seed, ix, iz) > 0.999
+            hgt in (SEA_LEVEL + 3.0)..130.0 && domeBlend(seed, ix, iz) > 0.999 &&
+                !Terrain.isMountainArea(seed, ix, iz)
         }
         return if (ok) intArrayOf(ix, iz) else null
     }
@@ -113,7 +120,9 @@ object Roads {
 
     
     fun townFactor(seed: Long, x: Int, z: Int): Double {
-        if (Realms.at(seed, x, z) == Realm.NEIGHBORHOOD) return 0.6 
+        if (Settings.townChance <= 0) return 0.0
+        // NEIGHBORHOOD ya no es bypass automático: sigue dependiendo de townChance
+        // Esto evita que enormes áreas de NEIGHBORHOOD generen ciudad siempre
         val sp = spacing()
         var best = 0.0
         val ax = Math.floorDiv(x, sp)
@@ -123,15 +132,17 @@ object Roads {
             val iz0 = (b * sp + offset(seed, 0, b))
             val ix = Math.round(center(seed, 1, a, iz0)).toInt()
             val iz = Math.round(center(seed, 0, b, ix)).toInt()
-            val r = 100 + mix(seed, a, b, 122) % 60
+            // Radio de influencia más pequeño = ciudades menos extendidas
+            val r = 44 + mix(seed, a, b, 122) % 28
             val d = hypot((x - ix).toDouble(), (z - iz).toDouble())
             if (d >= r) continue
             val key = ((seed * 1000003L + a) * 1000003L) + b
             val ok = townOk.getOrPut(key) {
                 val hgt = Terrain.natural(seed, ix, iz)
-                hgt in (SEA_LEVEL + 3.0)..90.0 && domeBlend(seed, ix, iz) > 0.999
+                hgt in (SEA_LEVEL + 3.0)..130.0 && domeBlend(seed, ix, iz) > 0.999 &&
+                    !Terrain.isMountainArea(seed, ix, iz)
             }
-            if (ok) best = maxOf(best, 1.0 - d / r)
+            if (ok && !Terrain.isMountainArea(seed, x, z)) best = maxOf(best, 1.0 - d / r)
         }
         return best
     }
@@ -220,13 +231,13 @@ object Roads {
             val gx = if (x % 16 == 0 || z % 16 == 0) nearest(seed, x, z) else null
             val hit = gx ?: continue
             if (!hit.local || hit.dist < hit.half + 0.9 || hit.dist > hit.half + 1.6) continue
-            if (Math.floorMod(hit.along, 16) != 0 || random.nextInt(100) >= 80) continue
+            if (Math.floorMod(hit.along, 24) != 0 || random.nextInt(100) >= 80) continue
             City.lamp(p, random, x, gen.heightAt(seed, x, z), z)
         }
         
-        for (kx in Math.floorDiv(bx, 48)..Math.floorDiv(bx + 15, 48)) for (kz in Math.floorDiv(bz, 48)..Math.floorDiv(bz + 15, 48)) {
-            val sx = kx * 48 + 4
-            val sz = kz * 48 + 4
+        for (kx in Math.floorDiv(bx, LOCAL_SPACING)..Math.floorDiv(bx + 15, LOCAL_SPACING)) for (kz in Math.floorDiv(bz, LOCAL_SPACING)..Math.floorDiv(bz + 15, LOCAL_SPACING)) {
+            val sx = kx * LOCAL_SPACING + 4
+            val sz = kz * LOCAL_SPACING + 4
             if (sx < bx || sx >= bx + 16 || sz < bz || sz >= bz + 16) continue
             if (townFactor(seed, sx, sz) < 0.35 || !gen.usesTerrain(seed, sx, sz)) continue
             City.trafficLight(p, random, sx, gen.heightAt(seed, sx, sz), sz)

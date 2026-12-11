@@ -7,16 +7,15 @@ object Settings {
     @Volatile var chests = true
     @Volatile var mobs = true
     @Volatile var vanillaStructures = true
-    @Volatile var classics = true
     @Volatile var faunaDensity = 1.0
-    @Volatile var chestScale = 1.0
+    @Volatile var chestScale = 0.4
     @Volatile var liminalChance = 12
     @Volatile var worldSize = 20000
     @Volatile var veil = true
     @Volatile var suburbCeilings = false
     @Volatile var domeSpacing = 7000
     @Volatile var roadSpacing = 3200
-    @Volatile var townChance = 1
+    @Volatile var townChance = 0
     @Volatile var villageChance = 1
     @Volatile var mobSpawnRate = 0.25
     @Volatile var structureMobRate = 0.4
@@ -32,7 +31,6 @@ object Settings {
         chests = c.getBoolean("chests", true)
         mobs = c.getBoolean("mobs", true)
         vanillaStructures = c.getBoolean("vanilla-structures", true)
-        classics = c.getBoolean("classic-structures", true)
         faunaDensity = c.getDouble("fauna-density", 1.0).coerceIn(0.0, 5.0)
         liminalChance = c.getInt("liminal-chance", 12).coerceIn(0, 100)
         worldSize = c.getInt("world-size", 20000)
@@ -45,7 +43,7 @@ object Settings {
         vanillaMixChance = c.getInt("vanilla-mix-chance", 50).coerceIn(0, 100)
         mobSpawnRate = c.getDouble("mob-spawn-rate", 0.25).coerceIn(0.0, 1.0)
         structureMobRate = c.getDouble("structure-mob-rate", 0.4).coerceIn(0.0, 1.0)
-        chestScale = c.getDouble("chest-rarity", 1.0).coerceIn(0.0, 20.0)
+        chestScale = c.getDouble("chest-rarity", 0.4).coerceIn(0.0, 20.0)
         datapackAutoDownload = c.getBoolean("datapack-auto-download", false)
         datapackUrl = c.getString("datapack-url", "") ?: ""
         datapackFileName = c.getString("datapack-file-name", "aeroruins-datapack.zip")

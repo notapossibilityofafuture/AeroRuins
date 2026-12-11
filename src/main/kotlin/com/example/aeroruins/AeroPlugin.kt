@@ -12,6 +12,7 @@ import org.bukkit.command.CommandSender
 import org.bukkit.entity.Player
 import org.bukkit.generator.BiomeProvider
 import org.bukkit.generator.ChunkGenerator
+import org.bukkit.generator.structure.Structure
 import org.bukkit.plugin.java.JavaPlugin
 import java.io.File
 import java.util.UUID
@@ -19,20 +20,27 @@ import kotlin.random.Random as KotlinRandom
 
 class AeroPlugin : JavaPlugin() {
     private lateinit var datapackInstaller: DatapackInstaller
+    private lateinit var aeroTestRunner: AeroTestRunner
 
     override fun onEnable() {
         saveDefaultConfig()
         Settings.load(config)
         datapackInstaller = DatapackInstaller(this)
+        aeroTestRunner = AeroTestRunner(this)
         server.pluginManager.registerEvents(SpawnListener(), this)
         server.pluginManager.registerEvents(VeilListener(this), this)
         getCommand("aeroworld")?.setExecutor(this)
         getCommand("aerostudio")?.setExecutor(this)
         getCommand("aerotp")?.setExecutor(this)
         getCommand("aeroveil")?.setExecutor(this)
+        getCommand("aerotest")?.setExecutor(this)
         server.scheduler.runTask(this, Runnable { loadSavedBases() }) 
         server.scheduler.runTaskTimer(this, Runnable { veilParticles() }, 40L, 10L)
         logger.info("AeroRuins listo.")
+    }
+
+    override fun onDisable() {
+        if (::aeroTestRunner.isInitialized) aeroTestRunner.shutdown()
     }
 
     
@@ -56,8 +64,37 @@ class AeroPlugin : JavaPlugin() {
             "aerostudio" -> studio(sender, args)
             "aerotp" -> teleportToZone(sender, args)
             "aeroveil" -> veilTp(sender, args)
+            "aerotest" -> runGenerationTest(sender, args)
             else -> false
         }
+
+    private fun runGenerationTest(sender: CommandSender, args: Array<out String>): Boolean {
+        when (args.firstOrNull()?.lowercase()) {
+            "tp" -> {
+                if (args.size != 2) {
+                    sender.sendMessage("Uso: /aerotest tp <surface|dermis|hypodermis|muscle>")
+                    return true
+                }
+                aeroTestRunner.teleportToReview(sender, args.getOrNull(1))
+                return true
+            }
+            "cleanup" -> {
+                if (args.size != 1) {
+                    sender.sendMessage("Uso: /aerotest cleanup")
+                    return true
+                }
+                aeroTestRunner.cleanupReviewWorlds(sender)
+                return true
+            }
+        }
+        if (args.size > 1) {
+            sender.sendMessage("Uso: /aerotest [semilla] | tp <capa> | cleanup")
+            return true
+        }
+        val seed = parseSeed(args.firstOrNull())
+        aeroTestRunner.start(sender, seed)
+        return true
+    }
 
     
 
@@ -324,9 +361,10 @@ class AeroPlugin : JavaPlugin() {
                 }
             }
             "stronghold" -> {
-                label = "fortaleza (entrada)"
-                val ents = Stronghold.centersAround(seed, px, pz, 4).map { val e = Stronghold.entrance(it); intArrayOf(e[0], e[1] - 4) }
-                nearestOf(ents, px, pz)?.let { target = Location(world, it[0] + 0.5, world.getHighestBlockYAt(it[0], it[1]) + 1.0, it[1] + 0.5) }
+                label = "fortaleza"
+                world.locateNearestStructure(player.location, Structure.STRONGHOLD, 128, false)?.location?.let {
+                    target = Location(world, it.blockX + 0.5, world.getHighestBlockYAt(it.blockX, it.blockZ) + 1.0, it.blockZ + 0.5)
+                }
             }
             "dome" -> {
                 label = "esfera aero"
@@ -359,6 +397,13 @@ class AeroPlugin : JavaPlugin() {
             "aerotp" -> (Zone.entries.map { it.name.lowercase() } + FEATURES).filter { it.startsWith(first) }
             "aeroveil" -> listOf("surface", "dermis", "hypodermis", "muscle").filter { it.startsWith(first) }
             "aerostudio" -> if (args.size == 1) listOf("open", "close").filter { it.startsWith(first) } else listOf("random", "auto").filter { it.startsWith(first) }
+            "aerotest" -> when (args.size) {
+                1 -> listOf("tp", "cleanup").filter { it.startsWith(first) }
+                2 -> if (args[0].equals("tp", ignoreCase = true)) {
+                    listOf("surface", "dermis", "hypodermis", "muscle").filter { it.startsWith(first) }
+                } else null
+                else -> null
+            }
             else -> null
         }
     }

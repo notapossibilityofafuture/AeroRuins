@@ -115,7 +115,12 @@ surf("cornflower_haze",0.55,0.45,True,"aebcc4","c8d2d6","4f7384","1f3744","8fa38
                
 surf("quiet_suburbia",0.6,0.35,True,"b8c2c6","d0d8da",W_,WF,"8fa070","6f8650","OAK_LOG","WILD","PLAINS","TREE","BIRCH",3,"",{"creature":cr(("rabbit",10,2,3))},None,"surface",8)
 surf("cul_de_sac",0.6,0.35,True,"bcc4c4","d4dad8",W_,WF,"94a674","74905a","BIRCH_LOG","WHITE","PLAINS","BIRCH","TREE",2,"",{"creature":cr(("rabbit",10,2,3))},None,"surface",8)
-assert len(S) == 50, len(S)
+surf("roseglass_grove",0.72,0.65,True,"d9c2f0","f0d7f0","71b5c8","34596e","cd89bb","af6caa","CHERRY_LOG","REDS","FLOWER_FOREST","TREE","BIG_TREE",8,"warm",{"creature":cr(("bee",18,2,4),("rabbit",10,2,3))},None,"surface",24)
+surf("amberwood",0.8,0.35,True,"ebc88e","f4deaa","5a988c","294c52","c7a24f","b88338","OAK_LOG","YELLOWS","FOREST","TREE","BIG_TREE",8,"warm",{"creature":cr(("bee",12,2,3),("fox",5,1,2))},None,"surface",18)
+surf("amethyst_meadow",0.55,0.55,True,"c2bbf1","e4dcf8","6a9ec8","334e79","aa89d3","7763b4","BIRCH_LOG","BLUES","MEADOW","BIRCH","TREE",3,"",{"creature":cr(("bee",16,2,4),("rabbit",12,2,3))},None,"surface",32)
+surf("aurora_meadow",0.15,0.45,True,"b4e2eb","def3f2","6daac0","31596b","9bcab9","61a99c","SPRUCE_LOG","COLD","MEADOW","REDWOOD","TREE",5,"cold",{"creature":cr(("fox",8,1,2),("rabbit",10,2,3))},None,"surface",16)
+surf("opal_mist",0.5,0.7,True,"c7d8ec","e3e1f1","79aeb9","385a69","9cbeb0","7fa79d","BIRCH_LOG","WHITE","FOREST","BIRCH","TREE",6,"",None,None,"surface",14)
+assert len(S) == 55, len(S)
 
                                   
 add("still_lake",0.6,0.6,True,"b0bbbd","c8d0cf","4a7080","213f4a","7f9360","5f7d48",prof="water")
@@ -252,7 +257,7 @@ add("fairy_ring",0.8,0.7,False,"35284c","634a78","a883dc","543b82","9c9c78","787
 add("sunken_temple",0.7,0.6,False,"263746","476576","5db5b8","2d6672","779c72","557a59",("end_rod",0.003),prof="cave")
 add("cracked_sanctuary",0.5,0.2,False,"2e2f30","4e5050","71888a","364a4e","757c62","5b624d",("ash",0.003),prof="cave")
 add("lost_cistern",0.7,0.8,False,"1d3740","35616a","4fbdb4","276f73","689b6b","4c7957",("end_rod",0.003),prof="cave",extra={"creature":cr(("axolotl",14,4,4))})
-assert len(B) == 174, len(B)
+assert len(B) == 179, len(B)
 
 
                                                                                                              
@@ -306,12 +311,30 @@ for f in os.listdir(BIOME_DIR): os.remove(os.path.join(BIOME_DIR, f))
 for i, b in B.items(): json.dump(bj(b), open(os.path.join(BIOME_DIR, i + ".json"), "w"), indent=2)
 ids = ["aeroruins:" + i for i in B]
 def tag(path, vals): json.dump({"replace": False, "values": vals}, open(os.path.join(TAG_DIR, path), "w"), indent=2)
-sf = ["aeroruins:" + s[0] for s in S] + ["aeroruins:" + i for i, b in B.items() if b["prof"] == "water"]
+surface = ["aeroruins:" + s[0] for s in S]
+structure_surface = [i for i in surface if i.rsplit(":", 1)[-1] not in {
+    "roseglass_grove", "amberwood", "amethyst_meadow", "aurora_meadow", "opal_mist"
+}]
+water = ["aeroruins:" + i for i, b in B.items() if b["prof"] == "water"]
+sf = surface + water
 cv = ["aeroruins:" + i for i, b in B.items() if b["prof"] in ("cave", "deep") and i not in ("mantle_core", "obsidian_rift")]
 tag("is_overworld.json", ids); tag("is_jungle.json", [i for i in sf if "jungle" in i or "rainforest" in i])
-for n in ["jungle_temple", "pillager_outpost", "ruined_portal_jungle", "ruined_portal_standard", "village_plains", "woodland_mansion"]: tag("has_structure/%s.json" % n, sf)
-for n in ["mineshaft", "stronghold", "trial_chambers"]: tag("has_structure/%s.json" % n, sf + cv)
-for n in ["ocean_ruin_warm", "shipwreck"]: tag("has_structure/%s.json" % n, ["aeroruins:" + i for i, b in B.items() if b["prof"] == "water"])
+tag("has_structure/desert_pyramid.json", ["aeroruins:dust_flats"])
+tag("has_structure/igloo.json", ["aeroruins:" + i for i in ("frostbitten_steppe", "hoarfrost_taiga", "frozen_estate", "snowy_apocalypse", "foggy_woods")])
+tag("has_structure/jungle_temple.json", ["aeroruins:damp_jungle_edge", "aeroruins:humid_rainforest"])
+tag("has_structure/pillager_outpost.json", structure_surface)
+tag("has_structure/ruined_portal_jungle.json", ["aeroruins:damp_jungle_edge", "aeroruins:humid_rainforest"])
+tag("has_structure/ruined_portal_standard.json", structure_surface + cv)
+tag("has_structure/swamp_hut.json", ["aeroruins:grey_fen", "aeroruins:black_bog", "aeroruins:grey_marsh"])
+tag("has_structure/woodland_mansion.json", ["aeroruins:" + i for i in ("old_oak_forest", "wet_woodland", "mossy_hollows", "mixed_forest", "dark_oak_forest", "overgrown_thicket", "sun_bleached_grove", "olive_woodland", "humid_rainforest")])
+tag("has_structure/village_desert.json", ["aeroruins:dust_flats"])
+tag("has_structure/village_plains.json", ["aeroruins:dry_meadow", "aeroruins:yellow_plains", "aeroruins:old_oak_forest", "aeroruins:mixed_forest", "aeroruins:dry_acacia_plain"])
+tag("has_structure/village_savanna.json", ["aeroruins:scrub_savanna", "aeroruins:rust_meadow"])
+tag("has_structure/village_snowy.json", ["aeroruins:frostbitten_steppe", "aeroruins:hoarfrost_taiga", "aeroruins:snowy_apocalypse"])
+tag("has_structure/village_taiga.json", ["aeroruins:fogbound_spruce", "aeroruins:hoarfrost_taiga", "aeroruins:foggy_woods"])
+for n in ["ancient_city", "mineshaft", "stronghold", "trial_chambers"]: tag("has_structure/%s.json" % n, structure_surface + cv)
+for n in ["ocean_ruin_warm", "ocean_ruin_cold", "shipwreck"]: tag("has_structure/%s.json" % n, water)
+tag("has_structure/ocean_monument.json", water)
 os.makedirs(os.path.join(ROOT, "tools"), exist_ok=True)
 with open(os.path.join(ROOT, "tools", "biome_ids.json"), "w", encoding="utf-8") as handle:
     json.dump(sorted(B), handle, indent=2)
@@ -327,7 +350,7 @@ for (i, log, fl, fb, tree, alt, dens, fg, flora) in S:
         ", gloom = true" if "gloom" in fs else "", ", bare = true" if "bare" in fs else "", ", high = true" if "high" in fs else "",
         (", flora = %d" % flora) if flora != 6 else ""))
 names = [s[0].upper() for s in S]
-grid_names = names[:24]; high = names[24:26]; gloom = names[26:41]; garden = names[41:44]; flowers = names[44:48]; hood = names[48:50]
+grid_names = names[:24]; high = names[24:26]; gloom = names[26:41]; garden = names[41:44] + names[50:52]; flowers = names[44:48] + names[52:54]; hood = names[48:50]
 grid = ""
 k = 0
 for t in range(4):
@@ -429,10 +452,24 @@ object ClimateMap {
             Realm.GARDEN -> return Climate.GARDEN[(hb + (if (vv < 0.0) 0 else 1)) % Climate.GARDEN.size]
             Realm.FLOWERS -> return Climate.FLOWERS[tb % Climate.FLOWERS.size]
             Realm.NEIGHBORHOOD -> return Climate.HOOD[if (vv < 0.0) 0 else 1]
+            Realm.TRANSITION -> return Climate.OPAL_MIST
             else -> Unit
         }
+        if (kotlin.math.abs(gv - 0.28) < 0.045) return Climate.OPAL_MIST
         if (gv > 0.28) return Climate.GLOOM[(tb * 3 + hb) % Climate.GLOOM.size]
-        return Climate.GRID[tb][hb][if (vv < 0.0) 0 else 1]
+        val base = Climate.GRID[tb][hb][if (vv < 0.0) 0 else 1]
+        val temperatureEdges = doubleArrayOf(-0.18, 0.0, 0.18)
+        val nearestTemperatureEdge = temperatureEdges.minBy { kotlin.math.abs(tv - it) }
+        return when {
+            kotlin.math.abs(tv - nearestTemperatureEdge) < 0.035 -> when (nearestTemperatureEdge) {
+                -0.18 -> Climate.AURORA_MEADOW
+                0.0 -> Climate.ROSEGLASS_GROVE
+                else -> Climate.AMBERWOOD
+            }
+            minOf(kotlin.math.abs(hv + 0.12), kotlin.math.abs(hv - 0.12)) < 0.035 ->
+                if (hv < 0.0) Climate.OPAL_MIST else Climate.AMETHYST_MEADOW
+            else -> base
+        }
     }
 
     fun useVanilla(seed: Long, x: Int, z: Int): Boolean {

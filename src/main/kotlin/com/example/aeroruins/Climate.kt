@@ -19,7 +19,7 @@ enum class Climate(
     val id: String,
     val log: Material,
     val flowers: List<Material>,
-    val fallback: Biome,
+    private val fallbackId: String,
     val tree: TreeType,
     val alt: TreeType,
     val density: Int,
@@ -29,54 +29,61 @@ enum class Climate(
     val bare: Boolean = false,
     val flora: Int = 6
 ) {
-    FROSTBITTEN_STEPPE("frostbitten_steppe", Material.SPRUCE_LOG, COLD, Biome.SNOWY_PLAINS, TreeType.REDWOOD, TreeType.TALL_REDWOOD, 1, cold = true),
-    PAPER_BIRCH_BARRENS("paper_birch_barrens", Material.BIRCH_LOG, WHITE, Biome.BIRCH_FOREST, TreeType.BIRCH, TreeType.TALL_BIRCH, 5, cold = true),
-    HOARFROST_TAIGA("hoarfrost_taiga", Material.SPRUCE_LOG, COLD, Biome.SNOWY_TAIGA, TreeType.REDWOOD, TreeType.TALL_REDWOOD, 12, cold = true),
-    SILVER_BIRCH_VALE("silver_birch_vale", Material.BIRCH_LOG, WHITE, Biome.BIRCH_FOREST, TreeType.BIRCH, TreeType.TALL_BIRCH, 10, cold = true),
-    FOGBOUND_SPRUCE("fogbound_spruce", Material.SPRUCE_LOG, COLD, Biome.TAIGA, TreeType.REDWOOD, TreeType.TALL_REDWOOD, 16, cold = true),
-    GREY_FEN("grey_fen", Material.MANGROVE_LOG, COLD, Biome.SWAMP, TreeType.SWAMP, TreeType.TREE, 6, cold = true),
-    DRY_MEADOW("dry_meadow", Material.OAK_LOG, WILD, Biome.MEADOW, TreeType.TREE, TreeType.BIG_TREE, 1),
-    WINDSWEPT_HEATH("windswept_heath", Material.OAK_LOG, WILD, Biome.WINDSWEPT_HILLS, TreeType.TREE, TreeType.REDWOOD, 1),
-    OLD_OAK_FOREST("old_oak_forest", Material.OAK_LOG, WILD, Biome.FOREST, TreeType.TREE, TreeType.BIG_TREE, 12),
-    WHITE_BIRCH_FOREST("white_birch_forest", Material.BIRCH_LOG, WHITE, Biome.BIRCH_FOREST, TreeType.BIRCH, TreeType.TALL_BIRCH, 12),
-    WET_WOODLAND("wet_woodland", Material.OAK_LOG, WILD, Biome.FOREST, TreeType.TREE, TreeType.BIG_TREE, 14),
-    MOSSY_HOLLOWS("mossy_hollows", Material.DARK_OAK_LOG, WILD, Biome.DARK_FOREST, TreeType.TREE, TreeType.DARK_OAK, 15),
-    YELLOW_PLAINS("yellow_plains", Material.OAK_LOG, DRY, Biome.PLAINS, TreeType.TREE, TreeType.BIG_TREE, 1, warm = true),
-    SCRUB_SAVANNA("scrub_savanna", Material.ACACIA_LOG, DRY, Biome.SAVANNA, TreeType.ACACIA, TreeType.ACACIA, 3, warm = true),
-    MIXED_FOREST("mixed_forest", Material.OAK_LOG, WILD, Biome.FOREST, TreeType.TREE, TreeType.BIRCH, 12),
-    DARK_OAK_FOREST("dark_oak_forest", Material.DARK_OAK_LOG, WILD, Biome.DARK_FOREST, TreeType.DARK_OAK, TreeType.TREE, 16),
-    OVERGROWN_THICKET("overgrown_thicket", Material.OAK_LOG, WILD, Biome.FOREST, TreeType.TREE, TreeType.BIG_TREE, 18),
-    DAMP_JUNGLE_EDGE("damp_jungle_edge", Material.JUNGLE_LOG, WILD, Biome.JUNGLE, TreeType.SMALL_JUNGLE, TreeType.JUNGLE, 8, warm = true),
-    DUST_FLATS("dust_flats", Material.ACACIA_LOG, DRY, Biome.SAVANNA, TreeType.ACACIA, TreeType.ACACIA, 1, warm = true),
-    DRY_ACACIA_PLAIN("dry_acacia_plain", Material.ACACIA_LOG, DRY, Biome.SAVANNA, TreeType.ACACIA, TreeType.TREE, 4, warm = true),
-    SUN_BLEACHED_GROVE("sun_bleached_grove", Material.OAK_LOG, DRY, Biome.FOREST, TreeType.TREE, TreeType.BIG_TREE, 6, warm = true),
-    OLIVE_WOODLAND("olive_woodland", Material.OAK_LOG, WILD, Biome.FOREST, TreeType.TREE, TreeType.BIG_TREE, 9, warm = true),
-    HUMID_RAINFOREST("humid_rainforest", Material.JUNGLE_LOG, WILD, Biome.JUNGLE, TreeType.JUNGLE, TreeType.SMALL_JUNGLE, 14, warm = true),
-    BLACK_BOG("black_bog", Material.MANGROVE_LOG, WILD, Biome.SWAMP, TreeType.SWAMP, TreeType.TREE, 8, warm = true),
-    FROZEN_ESTATE("frozen_estate", Material.SPRUCE_LOG, COLD, Biome.SNOWY_PLAINS, TreeType.REDWOOD, TreeType.REDWOOD, 2, cold = true, gloom = true, bare = true),
-    ASHEN_CATHEDRAL("ashen_cathedral", Material.DARK_OAK_LOG, COLD, Biome.DARK_FOREST, TreeType.TREE, TreeType.TREE, 3, gloom = true, bare = true),
-    GLOOMWOOD("gloomwood", Material.DARK_OAK_LOG, COLD, Biome.DARK_FOREST, TreeType.DARK_OAK, TreeType.TREE, 14, gloom = true),
-    GREY_MARSH("grey_marsh", Material.MANGROVE_LOG, COLD, Biome.SWAMP, TreeType.SWAMP, TreeType.TREE, 5, gloom = true),
-    DEAD_ORCHARD("dead_orchard", Material.OAK_LOG, DRY, Biome.PLAINS, TreeType.TREE, TreeType.TREE, 4, gloom = true, bare = true),
-    SOOT_FIELDS("soot_fields", Material.ACACIA_LOG, DRY, Biome.PLAINS, TreeType.TREE, TreeType.TREE, 3, gloom = true, bare = true),
-    SILENT_BOULEVARD("silent_boulevard", Material.BIRCH_LOG, WHITE, Biome.PLAINS, TreeType.BIRCH, TreeType.BIRCH, 3, gloom = true, bare = true),
-    RUST_MEADOW("rust_meadow", Material.ACACIA_LOG, DRY, Biome.SAVANNA, TreeType.ACACIA, TreeType.TREE, 2, gloom = true),
-    HOLLOW_MIST("hollow_mist", Material.SPRUCE_LOG, COLD, Biome.TAIGA, TreeType.REDWOOD, TreeType.TALL_REDWOOD, 12, gloom = true),
-    REQUIEM_HEATH("requiem_heath", Material.DARK_OAK_LOG, COLD, Biome.PLAINS, TreeType.TREE, TreeType.TREE, 3, gloom = true, bare = true),
-    SNOWY_APOCALYPSE("snowy_apocalypse", Material.SPRUCE_LOG, COLD, Biome.SNOWY_PLAINS, TreeType.REDWOOD, TreeType.TALL_REDWOOD, 3, cold = true),
-    FOGGY_WOODS("foggy_woods", Material.SPRUCE_LOG, COLD, Biome.TAIGA, TreeType.REDWOOD, TreeType.TALL_REDWOOD, 20, cold = true),
-    DREAMCORE_MEADOW("dreamcore_meadow", Material.OAK_LOG, WILD, Biome.MEADOW, TreeType.TREE, TreeType.BIG_TREE, 3, flora = 24),
-    LIMINAL_PARKLAND("liminal_parkland", Material.BIRCH_LOG, WHITE, Biome.BIRCH_FOREST, TreeType.BIRCH, TreeType.TREE, 5, flora = 18),
-    SUNLIT_WOODS("sunlit_woods", Material.OAK_LOG, WILD, Biome.FOREST, TreeType.TREE, TreeType.BIRCH, 10, flora = 14),
-    FORGOTTEN_GARDEN("forgotten_garden", Material.OAK_LOG, WILD, Biome.FLOWER_FOREST, TreeType.TREE, TreeType.BIG_TREE, 7, flora = 18),
-    IVY_COURTYARD("ivy_courtyard", Material.DARK_OAK_LOG, WILD, Biome.FOREST, TreeType.TREE, TreeType.DARK_OAK, 9, flora = 14),
-    WILD_ORCHARD("wild_orchard", Material.OAK_LOG, WILD, Biome.FOREST, TreeType.TREE, TreeType.BIG_TREE, 10, flora = 16),
-    PALE_FLOWER_FIELDS("pale_flower_fields", Material.OAK_LOG, WHITE, Biome.FLOWER_FOREST, TreeType.TREE, TreeType.BIRCH, 1, flora = 48),
-    POPPY_MEADOW("poppy_meadow", Material.OAK_LOG, REDS, Biome.MEADOW, TreeType.TREE, TreeType.TREE, 1, flora = 46),
-    DANDELION_PLAIN("dandelion_plain", Material.OAK_LOG, YELLOWS, Biome.PLAINS, TreeType.TREE, TreeType.BIG_TREE, 1, warm = true, flora = 46),
-    CORNFLOWER_HAZE("cornflower_haze", Material.BIRCH_LOG, BLUES, Biome.FLOWER_FOREST, TreeType.BIRCH, TreeType.TREE, 1, flora = 44),
-    QUIET_SUBURBIA("quiet_suburbia", Material.OAK_LOG, WILD, Biome.PLAINS, TreeType.TREE, TreeType.BIRCH, 3, flora = 8),
-    CUL_DE_SAC("cul_de_sac", Material.BIRCH_LOG, WHITE, Biome.PLAINS, TreeType.BIRCH, TreeType.TREE, 2, flora = 8);
+    FROSTBITTEN_STEPPE("frostbitten_steppe", Material.SPRUCE_LOG, COLD, "SNOWY_PLAINS", TreeType.REDWOOD, TreeType.TALL_REDWOOD, 2, cold = true, flora = 4),
+    PAPER_BIRCH_BARRENS("paper_birch_barrens", Material.BIRCH_LOG, WHITE, "BIRCH_FOREST", TreeType.BIRCH, TreeType.TALL_BIRCH, 6, cold = true, flora = 6),
+    HOARFROST_TAIGA("hoarfrost_taiga", Material.SPRUCE_LOG, COLD, "SNOWY_TAIGA", TreeType.REDWOOD, TreeType.TALL_REDWOOD, 14, cold = true, flora = 8),
+    SILVER_BIRCH_VALE("silver_birch_vale", Material.BIRCH_LOG, WHITE, "BIRCH_FOREST", TreeType.BIRCH, TreeType.TALL_BIRCH, 12, cold = true, flora = 10),
+    FOGBOUND_SPRUCE("fogbound_spruce", Material.SPRUCE_LOG, COLD, "TAIGA", TreeType.REDWOOD, TreeType.TALL_REDWOOD, 18, cold = true, flora = 12),
+    GREY_FEN("grey_fen", Material.MANGROVE_LOG, COLD, "SWAMP", TreeType.SWAMP, TreeType.TREE, 8, cold = true, flora = 14),
+    DRY_MEADOW("dry_meadow", Material.OAK_LOG, WILD, "MEADOW", TreeType.TREE, TreeType.BIG_TREE, 2, flora = 16),
+    WINDSWEPT_HEATH("windswept_heath", Material.OAK_LOG, WILD, "WINDSWEPT_HILLS", TreeType.TREE, TreeType.REDWOOD, 3, flora = 12),
+    OLD_OAK_FOREST("old_oak_forest", Material.OAK_LOG, WILD, "FOREST", TreeType.TREE, TreeType.BIG_TREE, 14, flora = 18),
+    WHITE_BIRCH_FOREST("white_birch_forest", Material.BIRCH_LOG, WHITE, "BIRCH_FOREST", TreeType.BIRCH, TreeType.TALL_BIRCH, 14, flora = 18),
+    WET_WOODLAND("wet_woodland", Material.OAK_LOG, WILD, "FOREST", TreeType.TREE, TreeType.BIG_TREE, 16, flora = 22),
+    MOSSY_HOLLOWS("mossy_hollows", Material.DARK_OAK_LOG, WILD, "DARK_FOREST", TreeType.TREE, TreeType.DARK_OAK, 17, flora = 22),
+    YELLOW_PLAINS("yellow_plains", Material.OAK_LOG, DRY, "PLAINS", TreeType.TREE, TreeType.BIG_TREE, 1, warm = true),
+    SCRUB_SAVANNA("scrub_savanna", Material.ACACIA_LOG, DRY, "SAVANNA", TreeType.ACACIA, TreeType.ACACIA, 3, warm = true),
+    MIXED_FOREST("mixed_forest", Material.OAK_LOG, WILD, "FOREST", TreeType.TREE, TreeType.BIRCH, 12),
+    DARK_OAK_FOREST("dark_oak_forest", Material.DARK_OAK_LOG, WILD, "DARK_FOREST", TreeType.DARK_OAK, TreeType.TREE, 16),
+    OVERGROWN_THICKET("overgrown_thicket", Material.OAK_LOG, WILD, "FOREST", TreeType.TREE, TreeType.BIG_TREE, 22, flora = 24),
+    DAMP_JUNGLE_EDGE("damp_jungle_edge", Material.JUNGLE_LOG, WILD, "JUNGLE", TreeType.SMALL_JUNGLE, TreeType.JUNGLE, 12, warm = true, flora = 18),
+    DUST_FLATS("dust_flats", Material.ACACIA_LOG, DRY, "SAVANNA", TreeType.ACACIA, TreeType.ACACIA, 2, warm = true, flora = 8),
+    DRY_ACACIA_PLAIN("dry_acacia_plain", Material.ACACIA_LOG, DRY, "SAVANNA", TreeType.ACACIA, TreeType.TREE, 6, warm = true, flora = 12),
+    SUN_BLEACHED_GROVE("sun_bleached_grove", Material.OAK_LOG, DRY, "FOREST", TreeType.TREE, TreeType.BIG_TREE, 8, warm = true, flora = 16),
+    OLIVE_WOODLAND("olive_woodland", Material.OAK_LOG, WILD, "FOREST", TreeType.TREE, TreeType.BIG_TREE, 12, warm = true, flora = 20),
+    HUMID_RAINFOREST("humid_rainforest", Material.JUNGLE_LOG, WILD, "JUNGLE", TreeType.JUNGLE, TreeType.SMALL_JUNGLE, 18, warm = true, flora = 28),
+    BLACK_BOG("black_bog", Material.MANGROVE_LOG, WILD, "SWAMP", TreeType.SWAMP, TreeType.TREE, 12, warm = true, flora = 20),
+    FROZEN_ESTATE("frozen_estate", Material.SPRUCE_LOG, COLD, "SNOWY_PLAINS", TreeType.REDWOOD, TreeType.REDWOOD, 3, cold = true, gloom = true, bare = true, flora = 6),
+    ASHEN_CATHEDRAL("ashen_cathedral", Material.DARK_OAK_LOG, COLD, "DARK_FOREST", TreeType.TREE, TreeType.TREE, 4, gloom = true, bare = true, flora = 4),
+    GLOOMWOOD("gloomwood", Material.DARK_OAK_LOG, COLD, "DARK_FOREST", TreeType.DARK_OAK, TreeType.TREE, 16, gloom = true, flora = 18),
+    GREY_MARSH("grey_marsh", Material.MANGROVE_LOG, COLD, "SWAMP", TreeType.SWAMP, TreeType.TREE, 8, gloom = true, flora = 14),
+    DEAD_ORCHARD("dead_orchard", Material.OAK_LOG, DRY, "PLAINS", TreeType.TREE, TreeType.TREE, 5, gloom = true, bare = true, flora = 8),
+    SOOT_FIELDS("soot_fields", Material.ACACIA_LOG, DRY, "PLAINS", TreeType.TREE, TreeType.TREE, 4, gloom = true, bare = true, flora = 6),
+    SILENT_BOULEVARD("silent_boulevard", Material.BIRCH_LOG, WHITE, "PLAINS", TreeType.BIRCH, TreeType.BIRCH, 4, gloom = true, bare = true, flora = 8),
+    RUST_MEADOW("rust_meadow", Material.ACACIA_LOG, DRY, "SAVANNA", TreeType.ACACIA, TreeType.TREE, 3, gloom = true, flora = 10),
+    HOLLOW_MIST("hollow_mist", Material.SPRUCE_LOG, COLD, "TAIGA", TreeType.REDWOOD, TreeType.TALL_REDWOOD, 14, gloom = true, flora = 14),
+    REQUIEM_HEATH("requiem_heath", Material.DARK_OAK_LOG, COLD, "PLAINS", TreeType.TREE, TreeType.TREE, 4, gloom = true, bare = true, flora = 6),
+    SNOWY_APOCALYPSE("snowy_apocalypse", Material.SPRUCE_LOG, COLD, "SNOWY_PLAINS", TreeType.REDWOOD, TreeType.TALL_REDWOOD, 4, cold = true, flora = 4),
+    FOGGY_WOODS("foggy_woods", Material.SPRUCE_LOG, COLD, "TAIGA", TreeType.REDWOOD, TreeType.TALL_REDWOOD, 22, cold = true, flora = 24),
+    DREAMCORE_MEADOW("dreamcore_meadow", Material.OAK_LOG, WILD, "MEADOW", TreeType.TREE, TreeType.BIG_TREE, 3, flora = 24),
+    LIMINAL_PARKLAND("liminal_parkland", Material.BIRCH_LOG, WHITE, "BIRCH_FOREST", TreeType.BIRCH, TreeType.TREE, 5, flora = 18),
+    SUNLIT_WOODS("sunlit_woods", Material.OAK_LOG, WILD, "FOREST", TreeType.TREE, TreeType.BIRCH, 10, flora = 14),
+    FORGOTTEN_GARDEN("forgotten_garden", Material.OAK_LOG, WILD, "FLOWER_FOREST", TreeType.TREE, TreeType.BIG_TREE, 7, flora = 18),
+    IVY_COURTYARD("ivy_courtyard", Material.DARK_OAK_LOG, WILD, "FOREST", TreeType.TREE, TreeType.DARK_OAK, 9, flora = 14),
+    WILD_ORCHARD("wild_orchard", Material.OAK_LOG, WILD, "FOREST", TreeType.TREE, TreeType.BIG_TREE, 10, flora = 16),
+    PALE_FLOWER_FIELDS("pale_flower_fields", Material.OAK_LOG, WHITE, "FLOWER_FOREST", TreeType.TREE, TreeType.BIRCH, 1, flora = 48),
+    POPPY_MEADOW("poppy_meadow", Material.OAK_LOG, REDS, "MEADOW", TreeType.TREE, TreeType.TREE, 1, flora = 46),
+    DANDELION_PLAIN("dandelion_plain", Material.OAK_LOG, YELLOWS, "PLAINS", TreeType.TREE, TreeType.BIG_TREE, 1, warm = true, flora = 46),
+    CORNFLOWER_HAZE("cornflower_haze", Material.BIRCH_LOG, BLUES, "FLOWER_FOREST", TreeType.BIRCH, TreeType.TREE, 1, flora = 44),
+    QUIET_SUBURBIA("quiet_suburbia", Material.OAK_LOG, WILD, "PLAINS", TreeType.TREE, TreeType.BIRCH, 3, flora = 8),
+    CUL_DE_SAC("cul_de_sac", Material.BIRCH_LOG, WHITE, "PLAINS", TreeType.BIRCH, TreeType.TREE, 2, flora = 8),
+    ROSEGLASS_GROVE("roseglass_grove", Material.CHERRY_LOG, REDS, "FLOWER_FOREST", TreeType.TREE, TreeType.BIG_TREE, 8, warm = true, flora = 24),
+    AMBERWOOD("amberwood", Material.OAK_LOG, YELLOWS, "FOREST", TreeType.TREE, TreeType.BIG_TREE, 8, warm = true, flora = 18),
+    AMETHYST_MEADOW("amethyst_meadow", Material.BIRCH_LOG, BLUES, "MEADOW", TreeType.BIRCH, TreeType.TREE, 3, flora = 32),
+    AURORA_MEADOW("aurora_meadow", Material.SPRUCE_LOG, COLD, "MEADOW", TreeType.REDWOOD, TreeType.TREE, 5, cold = true, flora = 16),
+    OPAL_MIST("opal_mist", Material.BIRCH_LOG, WHITE, "FOREST", TreeType.BIRCH, TreeType.TREE, 6, flora = 14);
+
+    val fallback: Biome by lazy { Biome.valueOf(fallbackId) }
 
     companion object {
         val GRID: Array<Array<Array<Climate>>> = arrayOf(
@@ -86,8 +93,8 @@ enum class Climate(
             arrayOf(arrayOf(DUST_FLATS, DRY_ACACIA_PLAIN), arrayOf(SUN_BLEACHED_GROVE, OLIVE_WOODLAND), arrayOf(HUMID_RAINFOREST, BLACK_BOG))
         )
         val GLOOM: Array<Climate> = arrayOf(FROZEN_ESTATE, ASHEN_CATHEDRAL, GLOOMWOOD, GREY_MARSH, DEAD_ORCHARD, SOOT_FIELDS, SILENT_BOULEVARD, RUST_MEADOW, HOLLOW_MIST, REQUIEM_HEATH, SNOWY_APOCALYPSE, FOGGY_WOODS, DREAMCORE_MEADOW, LIMINAL_PARKLAND, SUNLIT_WOODS)
-        val GARDEN: Array<Climate> = arrayOf(FORGOTTEN_GARDEN, IVY_COURTYARD, WILD_ORCHARD)
-        val FLOWERS: Array<Climate> = arrayOf(PALE_FLOWER_FIELDS, POPPY_MEADOW, DANDELION_PLAIN, CORNFLOWER_HAZE)
+        val GARDEN: Array<Climate> = arrayOf(FORGOTTEN_GARDEN, IVY_COURTYARD, WILD_ORCHARD, ROSEGLASS_GROVE, AMBERWOOD)
+        val FLOWERS: Array<Climate> = arrayOf(PALE_FLOWER_FIELDS, POPPY_MEADOW, DANDELION_PLAIN, CORNFLOWER_HAZE, AMETHYST_MEADOW, AURORA_MEADOW)
         val HOOD: Array<Climate> = arrayOf(QUIET_SUBURBIA, CUL_DE_SAC)
     }
 }
@@ -137,10 +144,24 @@ object ClimateMap {
             Realm.GARDEN -> return Climate.GARDEN[(hb + (if (vv < 0.0) 0 else 1)) % Climate.GARDEN.size]
             Realm.FLOWERS -> return Climate.FLOWERS[tb % Climate.FLOWERS.size]
             Realm.NEIGHBORHOOD -> return Climate.HOOD[if (vv < 0.0) 0 else 1]
+            Realm.TRANSITION -> return Climate.OPAL_MIST
             else -> Unit
         }
+        if (kotlin.math.abs(gv - 0.28) < 0.045) return Climate.OPAL_MIST
         if (gv > 0.28) return Climate.GLOOM[(tb * 3 + hb) % Climate.GLOOM.size]
-        return Climate.GRID[tb][hb][if (vv < 0.0) 0 else 1]
+        val base = Climate.GRID[tb][hb][if (vv < 0.0) 0 else 1]
+        val temperatureEdges = doubleArrayOf(-0.18, 0.0, 0.18)
+        val nearestTemperatureEdge = temperatureEdges.minBy { kotlin.math.abs(tv - it) }
+        return when {
+            kotlin.math.abs(tv - nearestTemperatureEdge) < 0.035 -> when (nearestTemperatureEdge) {
+                -0.18 -> Climate.AURORA_MEADOW
+                0.0 -> Climate.ROSEGLASS_GROVE
+                else -> Climate.AMBERWOOD
+            }
+            minOf(kotlin.math.abs(hv + 0.12), kotlin.math.abs(hv - 0.12)) < 0.035 ->
+                if (hv < 0.0) Climate.OPAL_MIST else Climate.AMETHYST_MEADOW
+            else -> base
+        }
     }
 
     fun useVanilla(seed: Long, x: Int, z: Int): Boolean {

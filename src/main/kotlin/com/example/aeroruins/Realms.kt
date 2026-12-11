@@ -5,9 +5,13 @@ import java.util.Random
 import java.util.concurrent.ConcurrentHashMap
 
 
-enum class Realm { WILD, GARDEN, FLOWERS, NEIGHBORHOOD }
+enum class Realm { WILD, GARDEN, FLOWERS, NEIGHBORHOOD, TRANSITION }
 
 object Realms {
+    private const val BASE_GROUND_COVER_ATTEMPTS = 72.0
+    private const val FLOWER_GROUND_COVER_ATTEMPTS = 190.0
+    private const val TRANSITION_WIDTH = 0.07
+
     private class Gens(seed: Long) {
         val a = SimplexOctaveGenerator(Random(seed xor 0xA11L), 2).also { it.setScale(0.0006) }
         val b = SimplexOctaveGenerator(Random(seed xor 0xB22L), 2).also { it.setScale(0.0007) }
@@ -25,14 +29,44 @@ object Realms {
         val fx = x.toDouble()
         val fz = z.toDouble()
         val v = g.a.noise(fx, fz, 0.5, 0.5, true)
-        val value = if (v < 0.38) {
+        if (kotlin.math.abs(v - 0.55) < TRANSITION_WIDTH) return Realm.TRANSITION
+        val value = if (v < 0.55) {
             Realm.WILD
         } else {
             val w = g.b.noise(fx, fz, 0.5, 0.5, true)
-            if (w < -0.05) Realm.GARDEN else if (w < 0.35) Realm.FLOWERS else Realm.NEIGHBORHOOD
+            when {
+                kotlin.math.abs(w - 0.10) < TRANSITION_WIDTH || kotlin.math.abs(w - 0.65) < TRANSITION_WIDTH ->
+                    Realm.TRANSITION
+                w < 0.10 -> Realm.GARDEN
+                w < 0.65 -> Realm.FLOWERS
+                else -> Realm.NEIGHBORHOOD
+            }
         }
         m.seed = seed; m.x = x; m.z = z; m.value = value
         return value
+    }
+
+    fun groundCoverChance(seed: Long, x: Int, z: Int): Double {
+        val g = gens.computeIfAbsent(seed) { Gens(it) }
+        val fx = x.toDouble()
+        val fz = z.toDouble()
+        val first = g.a.noise(fx, fz, 0.5, 0.5, true)
+        val second = g.b.noise(fx, fz, 0.5, 0.5, true)
+        val woodlandGate = smoothstep((first - 0.50) / 0.10)
+        val flowerGate = smoothstep((second - 0.05) / 0.10) *
+            (1.0 - smoothstep((second - 0.60) / 0.10))
+        val flowerWeight = woodlandGate * flowerGate
+        val attempts = BASE_GROUND_COVER_ATTEMPTS +
+            (FLOWER_GROUND_COVER_ATTEMPTS - BASE_GROUND_COVER_ATTEMPTS) * flowerWeight
+        return (attempts / FLOWER_GROUND_COVER_ATTEMPTS).coerceIn(
+            BASE_GROUND_COVER_ATTEMPTS / FLOWER_GROUND_COVER_ATTEMPTS,
+            1.0
+        )
+    }
+
+    private fun smoothstep(value: Double): Double {
+        val t = value.coerceIn(0.0, 1.0)
+        return t * t * (3.0 - 2.0 * t)
     }
 
     

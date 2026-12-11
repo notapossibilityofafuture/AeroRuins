@@ -27,15 +27,15 @@ fun mix(seed: Long, a: Int, b: Int, salt: Int): Int {
     return (h ushr 33).toInt()
 }
 
-fun cellOf(v: Int): Int = Math.floorDiv(v + CELL / 2, CELL)
+fun cellOf(v: Int): Int = Math.floorDiv(v.toLong() + CELL / 2, CELL.toLong()).toInt()
 
 private class ZoneMemo { var seed = 0L; var cx = Int.MIN_VALUE; var cz = Int.MIN_VALUE; var zone = Zone.JUNGLE }
 private val zoneMemo = ThreadLocal.withInitial { ZoneMemo() }
 
 private fun liminalCandidate(seed: Long, cx: Int, cz: Int): Boolean =
-    !(cx == 0 && cz == 0) && mix(seed, cx, cz, 1) % 100 < Settings.liminalChance
+    !(cx == 0 && cz == 0) && Math.floorMod(mix(seed, cx, cz, 1), 100) < Settings.liminalChance
 
-private fun liminalType(seed: Long, cx: Int, cz: Int): Zone = when (mix(seed, cx, cz, 3) % 3) {
+private fun liminalType(seed: Long, cx: Int, cz: Int): Zone = when (Math.floorMod(mix(seed, cx, cz, 3), 3)) {
     0 -> Zone.BACKROOMS
     1 -> Zone.MALL
     else -> Zone.QUARRY
@@ -67,7 +67,10 @@ private fun domeCellsPerSide(): Int = maxOf(2, Settings.domeSpacing / CELL)
 private fun domeCellIn(seed: Long, sx: Int, sz: Int): IntArray {
     val n = domeCellsPerSide()
     val h = mix(seed, sx, sz, 5)
-    return intArrayOf(sx * n + h % n, sz * n + (h shr 10) % n)
+    return intArrayOf(
+        sx * n + Math.floorMod(h, n),
+        sz * n + Math.floorMod(h shr 10, n)
+    )
 }
 
 private fun isDomeCell(seed: Long, cx: Int, cz: Int): Boolean {
@@ -120,7 +123,7 @@ private fun computeZone(seed: Long, cx: Int, cz: Int): Zone {
 
 fun zoneAt(seed: Long, x: Int, z: Int): Zone = zoneOfCell(seed, cellOf(x), cellOf(z))
 
-fun domeRadius(seed: Long, cx: Int, cz: Int): Int = 84 + mix(seed, cx, cz, 2) % 12
+fun domeRadius(seed: Long, cx: Int, cz: Int): Int = 84 + Math.floorMod(mix(seed, cx, cz, 2), 12)
 
 
 class DomeInfo(val dx: Int, val dz: Int, val d: Double, val a: Double, val r: Int)
@@ -171,11 +174,14 @@ const val DEEP_THEMES = 4
 
 
 fun caveTheme(seed: Long, x: Int, y: Int, z: Int): Int =
-    mix(seed, Math.floorDiv(x, 128), Math.floorDiv(z, 128) + Math.floorDiv(y, 40) * 137, 21) % CaveStyles.ALL.size
+    Math.floorMod(
+        mix(seed, Math.floorDiv(x, 128), Math.floorDiv(z, 128) + Math.floorDiv(y, 40) * 137, 21),
+        CaveStyles.ALL.size
+    )
 
 
 fun hallVariant(seed: Long, x: Int, z: Int, salt: Int, n: Int): Int =
-    mix(seed, Math.floorDiv(x, 128), Math.floorDiv(z, 128), salt) % n
+    Math.floorMod(mix(seed, Math.floorDiv(x, 128), Math.floorDiv(z, 128), salt), n)
 
 
 fun mallVariant(seed: Long, x: Int, z: Int): Int = hallVariant(seed, x, z, 61, 4)
@@ -184,7 +190,7 @@ fun mallVariant(seed: Long, x: Int, z: Int): Int = hallVariant(seed, x, z, 61, 4
 fun quarryVariant(seed: Long, x: Int, z: Int): Int = hallVariant(seed, x, z, 62, 3)
 
 
-fun domeVariant(seed: Long, x: Int, z: Int): Int = mix(seed, cellOf(x), cellOf(z), 63) % 3
+fun domeVariant(seed: Long, x: Int, z: Int): Int = Math.floorMod(mix(seed, cellOf(x), cellOf(z), 63), 3)
 
 
 fun domeCenters(seed: Long, x: Int, z: Int): List<IntArray> {

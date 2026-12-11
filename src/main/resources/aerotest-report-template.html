@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOON Landing System · AeroRuins report</title>
+<style>
+:root{--ink:#f4f4f4;--mut:#a0a0a0;--line:rgba(255,255,255,.24);--panel:rgba(255,255,255,.045);color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh;background-color:#000;background-image:radial-gradient(1px 1px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 120px 80px,#aaa,transparent),radial-gradient(1.5px 1.5px at 200px 150px,#fff,transparent),radial-gradient(1px 1px at 70px 190px,#777,transparent),radial-gradient(1px 1px at 170px 20px,#ccc,transparent);background-size:240px 240px;background-attachment:fixed}
+main{max-width:1160px;margin:0 auto;padding:20px 16px 40px}
+code,pre,.mono{font-family:ui-monospace,"Cascadia Code",Consolas,monospace}
+button,input{font:inherit;color:inherit}
+button{background:transparent;border:1px solid var(--line);border-radius:4px;padding:7px 16px;cursor:pointer;letter-spacing:.03em}
+button:hover:not(:disabled){background:#fff;color:#000}button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.hero{position:relative;overflow:hidden;border:1px solid var(--line);border-radius:4px;padding:40px 34px;display:grid;grid-template-columns:1fr minmax(280px,420px);gap:24px;align-items:center;background:radial-gradient(ellipse 60% 80% at 78% 50%,rgba(255,255,255,.14),transparent 70%),#000}
+.hero:before{content:"";position:absolute;inset:0;background-image:radial-gradient(1px 1px at 30px 40px,#fff,transparent),radial-gradient(1.5px 1.5px at 110px 120px,#fff,transparent),radial-gradient(1px 1px at 190px 60px,#bbb,transparent),radial-gradient(1px 1px at 60px 170px,#888,transparent);background-size:210px 210px;opacity:.8}
+.hero>*{position:relative;z-index:1}
+.hero-text p{margin:.35em 0}
+.sub{color:var(--mut);font-family:ui-monospace,Consolas,monospace;letter-spacing:.08em;font-size:.85rem}
+h1{font:300 clamp(1.9rem,4.6vw,2.9rem)/1.1 system-ui,"Segoe UI",sans-serif;letter-spacing:.22em;margin:0 0 10px;text-transform:uppercase}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
+.stage{justify-self:center;text-align:center;width:min(340px,80vw)}
+.moon{position:relative;width:62%;aspect-ratio:1;margin:34px auto 18px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff,#dedede 42%,#8c8c8c 78%,#3c3c3c);box-shadow:0 0 70px rgba(255,255,255,.35)}
+.moon:before{content:"";position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 62% 28%,rgba(0,0,0,.16) 0 9%,transparent 10%),radial-gradient(circle at 30% 62%,rgba(0,0,0,.14) 0 12%,transparent 13%),radial-gradient(circle at 66% 70%,rgba(0,0,0,.12) 0 7%,transparent 8%),radial-gradient(circle at 44% 40%,rgba(0,0,0,.1) 0 5%,transparent 6%)}
+.moon:after{content:"";position:absolute;left:-42%;right:-42%;top:50%;height:44%;margin-top:-22%;border:1px solid rgba(255,255,255,.55);border-radius:50%;transform:rotate(-16deg)}
+body[data-state=APPROACHING] .moon{opacity:.5}body[data-state=APPROACHING] .moon:after{border-style:dashed}
+body[data-state=ABORTED] .moon{background:transparent;border:2px solid #fff;box-shadow:none}body[data-state=ABORTED] .moon:before{display:none}body[data-state=ABORTED] .moon:after{border-style:dotted}
+body[data-state=CRASHED] .moon{background:#000;border:2px solid #fff;box-shadow:0 0 40px rgba(255,255,255,.18)}body[data-state=CRASHED] .moon:before{background:linear-gradient(135deg,transparent 47%,#fff 48% 52%,transparent 53%);border-radius:50%}body[data-state=CRASHED] .moon:after{border-style:dotted}
+.stage .d1{display:block;font:400 .95rem ui-monospace,Consolas,monospace;letter-spacing:.5em;color:var(--mut);padding-left:.5em}
+.stage .d2{display:block;font:200 clamp(2rem,6vw,2.8rem)/1.1 system-ui,"Segoe UI",sans-serif;letter-spacing:.14em;margin-top:4px}
+section{margin-top:16px;padding:20px 22px;background:var(--panel);border:1px solid var(--line);border-radius:4px}
+h2{margin:0 0 4px;font-size:1.1rem;font-weight:500;letter-spacing:.08em}.lead{margin:0 0 14px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.stat{padding:11px 13px;border:1px solid var(--line);border-radius:3px;background:#000}.stat span{display:block;color:var(--mut);font-size:.82rem}.stat b{display:block;font-weight:500;overflow-wrap:anywhere;font-family:ui-monospace,Consolas,monospace;font-size:.92rem}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:860px}th,td{padding:9px;text-align:left;vertical-align:middle;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:400;font-size:.85rem}
+.bar{height:5px;background:rgba(255,255,255,.16);margin-top:4px;min-width:90px}.bar i{display:block;height:100%;background:#fff}
+.badge{display:inline-block;padding:0 9px;border-radius:2px;font:700 .78rem ui-monospace,Consolas,monospace;border:1px solid #fff;letter-spacing:.06em}
+.badge.PASS:before{content:"\2713  "}.badge.WARN{border-style:dashed}.badge.WARN:before{content:"! "}.badge.FAIL{background:#fff;color:#000}.badge.FAIL:before{content:"\2715  "}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tools input{flex:1 1 220px;background:#000;border:1px solid var(--line);border-radius:4px;padding:7px 14px}
+.tools button[aria-pressed=true]{background:#fff;color:#000;border-color:#fff}
+details{min-width:0;max-width:100%;overflow:hidden;border:1px solid var(--line);border-radius:3px;margin-bottom:6px;background:#000}details[data-lv=FAIL]{border:2px solid #fff}details[data-lv=WARN]{border-style:dashed;border-color:#fff}
+summary{cursor:pointer;padding:9px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}summary .badge{flex:none}
+.det{padding:2px 14px 12px;color:#d4d4d4;overflow-wrap:anywhere}
+pre{display:block;max-width:100%;margin:0;padding:12px;background:#000;border:1px solid var(--line);border-radius:3px;overflow:auto;max-height:340px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.84rem}
+.note,#fail p,#ctx p{overflow-wrap:anywhere}.empty{color:var(--mut)}.note{font-size:.88rem;color:var(--mut)}
+@media(max-width:760px){.hero{grid-template-columns:1fr;padding:26px 20px}.stage{order:-1}section{padding:16px}}
+</style>
+</head>
+<body>
+<main>
+<header class="hero">
+<div class="hero-text">
+<p class="sub">MOON Landing System · AeroRuins</p>
+<h1>Execution report</h1>
+<p>Report code <code id="code"></code></p>
+<p id="verdict"></p>
+<div class="actions"><button id="copyAll">Copy full report</button><button id="copyExc">Copy exception</button><span id="copied" class="sub" role="status"></span></div>
+</div>
+<div class="stage" aria-live="polite"><div class="moon" aria-hidden="true"></div><span class="d1">MOON</span><span class="d2" id="state"></span></div>
+</header>
+
+<section><h2>Mission overview</h2><p class="lead">Where and when this report ran.</p><div class="grid" id="overview"></div></section>
+<section><h2>Flight diagnostics</h2><p class="lead">Check totals and timing for the whole run.</p><div class="grid" id="diag"></div></section>
+<section><h2>Telemetry by layer</h2><p class="lead">Sampled chunks, solid floor and request time for each generation layer.</p><div class="scroll"><table id="layers"></table></div><p class="note" id="bio"></p></section>
+<section><h2>Failure analysis</h2><div id="fail"></div></section>
+<section><h2>Mission logs</h2><p class="lead">Every check the run performed. Open an entry for its details.</p>
+<div class="tools"><input id="q" type="search" placeholder="Search logs" aria-label="Search logs"><span id="filters"></span></div>
+<div id="logs"></div></section>
+<section><h2>Generation context</h2><div id="ctx"></div></section>
+<p class="note" id="foot"></p>
+</main>
+<script id="mls-data" type="application/json">__DATA__</script>
+<script>
+(function(){
+var D=JSON.parse(document.getElementById('mls-data').textContent);
+var $=function(i){return document.getElementById(i)};
+function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+var C=D.checks||[],cnt={PASS:0,WARN:0,FAIL:0};
+C.forEach(function(c){cnt[c.status]=(cnt[c.status]||0)+1});
+function landing(){
+if(D.aborted)return 'ABORTED';
+if(D.exception||cnt.FAIL>0)return 'CRASHED';
+if(D.pending||!C.length||(D.expectedChecks&&C.length<D.expectedChecks))return 'APPROACHING';
+return 'LANDED';}
+var st=landing();document.body.dataset.state=st;$('state').textContent=st;$('code').textContent=D.code||'—';
+var tot=C.length,V={
+LANDED:'Landing confirmed: '+cnt.PASS+' of '+tot+' checks passed, '+cnt.FAIL+' failed, '+cnt.WARN+' warnings.',
+APPROACHING:'Diagnostics are still in progress. The final result is not established.',
+ABORTED:'The run was interrupted before it could complete.',
+CRASHED:'Critical failure: '+(D.exception?'an exception was recorded':cnt.FAIL+' check(s) failed')+'. See Failure analysis.'};
+$('verdict').textContent=V[st]+(st==='LANDED'&&cnt.WARN?' Review the warnings in Mission logs.':'');
+function stats(id,arr){arr.forEach(function(p){var d=el('div','stat');d.appendChild(el('span',null,p[0]));d.appendChild(el('b',null,p[1]));$(id).appendChild(d)})}
+stats('overview',D.overview||[]);stats('diag',D.diagnostics||[]);
+var L=D.layers||[],cols=D.layerCols||[];
+function frac(s){var m=/^(\d+)\/(\d+)$/.exec(s);return m?(+m[2]?(+m[1]/+m[2]):0):null}
+var maxT=Math.max.apply(null,L.map(function(r){return parseFloat(r[9])||0}).concat([1]));
+var T=$('layers'),h=el('tr');cols.forEach(function(c){h.appendChild(el('th',null,c))});T.appendChild(el('thead')).appendChild(h);
+var tb=T.appendChild(el('tbody'));
+L.forEach(function(r){var tr=el('tr');r.forEach(function(v,i){var td=el('td'),f=i===4?frac(v):null;
+if(i===0)td.style.fontWeight=600;td.textContent=v;
+if(f!=null||i===9){var b=el('div','bar'),n=el('i');n.style.width=((f!=null?f:(parseFloat(v)||0)/maxT)*100).toFixed(1)+'%';b.appendChild(n);td.appendChild(b)}
+tr.appendChild(td)});tb.appendChild(tr)});
+if(D.biomes&&D.biomes.length){$('bio').textContent='Sampled biomes: '+D.biomes.map(function(b){return b[0]+' — '+b[1]}).join('; ')+'.'}
+var F=$('fail'),ex=D.exception;
+if(ex){[['Exception type',ex.type],['Message',ex.message],['Location',ex.location]].forEach(function(p){if(p[1]){var s=el('p');s.appendChild(el('b',null,p[0]+': '));s.appendChild(document.createTextNode(p[1]));F.appendChild(s)}});
+if(ex.stack){var d=el('details');d.appendChild(el('summary',null,'Stack trace'));d.appendChild(el('pre')).textContent=ex.stack;F.appendChild(d)}}
+else{F.appendChild(el('p','empty','No exception was recorded in this report.'));
+var bad=C.filter(function(c){return c.status!=='PASS'});
+if(bad.length){F.appendChild(el('p',null,bad.length+' check(s) did not pass:'));var u=el('ul');bad.forEach(function(c){u.appendChild(el('li',null,c.name+' ('+c.status+'): '+c.detail))});F.appendChild(u)}
+else F.appendChild(el('p','empty','Every check passed, so there is no failure location to show.'))}
+var lv='ALL',q='';
+function draw(){var box=$('logs');box.textContent='';var n=0;
+C.forEach(function(c){
+if(lv!=='ALL'&&c.status!==lv)return;
+if(q&&(c.name+' '+c.detail).toLowerCase().indexOf(q)<0)return;
+n++;var d=el('details');d.dataset.lv=c.status;if(c.status!=='PASS')d.open=true;
+var s=el('summary');s.appendChild(el('span','badge '+c.status,c.status));s.appendChild(el('span',null,c.name));d.appendChild(s);d.appendChild(el('div','det',c.detail));box.appendChild(d)});
+if(!n)box.appendChild(el('p','empty','No log entries match.'))}
+['ALL','FAIL','WARN','PASS'].forEach(function(k){var b=el('button',null,{ALL:'All ('+tot+')',FAIL:'Errors ('+cnt.FAIL+')',WARN:'Warnings ('+cnt.WARN+')',PASS:'Passed ('+cnt.PASS+')'}[k]);
+b.setAttribute('aria-pressed',k==='ALL');b.dataset.k=k;b.style.marginRight='6px';
+b.onclick=function(){lv=k;[].forEach.call($('filters').children,function(x){x.setAttribute('aria-pressed',x===b)});draw()};$('filters').appendChild(b)});
+$('q').oninput=function(){q=this.value.trim().toLowerCase();draw()};draw();
+var X=$('ctx');
+function kv(k,v){var p=el('p');p.appendChild(el('b',null,k+': '));p.appendChild(document.createTextNode(v));X.appendChild(p)}
+if(D.seed)kv('Seed',D.seed);
+if(D.reviewTargets&&D.reviewTargets.length){D.reviewTargets.forEach(function(t){kv('Manual review — '+t.layer,t.command+' · '+t.world+' · '+t.coordinates)});
+kv('Review cleanup','/aerotest cleanup');}
+var regs=C.filter(function(c){return /generator registration/i.test(c.name)});
+if(regs.length){var seen={};regs.forEach(function(c){if(!seen[c.name]){seen[c.name]=1;kv(c.name,c.detail)}})}
+X.appendChild(el('p','note','Manual review points lead to isolated test worlds near the generated sample area. Use /aerotest cleanup when finished. Automated sampling does not identify every visual issue.'));
+$('foot').textContent=D.footer||'';
+function report(){var o=['MOON Landing System — AeroRuins execution report','Report code: '+D.code,'Landing status: MOON '+st,V[st],''];
+(D.overview||[]).concat(D.diagnostics||[]).forEach(function(p){o.push(p[0]+': '+p[1])});o.push('','Checks:');
+C.forEach(function(c){o.push('['+c.status+'] '+c.name+' - '+c.detail)});
+if(D.reviewTargets&&D.reviewTargets.length){o.push('','Manual review:');D.reviewTargets.forEach(function(t){o.push(t.layer+': '+t.command+' ('+t.world+', '+t.coordinates+')')});o.push('Cleanup: /aerotest cleanup')}
+if(ex){o.push('','Exception: '+(ex.type||'')+' '+(ex.message||''),'Location: '+(ex.location||''),ex.stack||'')}return o.join('\n')}
+function copy(t,btn){function done(){$('copied').textContent='Copied';setTimeout(function(){$('copied').textContent=''},1800)}
+if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(done,fb);else fb();
+function fb(){var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(e){}a.remove()}}
+$('copyAll').onclick=function(){copy(report())};
+$('copyExc').disabled=!ex;
+$('copyExc').onclick=function(){if(ex)copy([ex.type,ex.message,ex.location,ex.stack].filter(Boolean).join('\n'))};
+})();
+</script>
+</body>
+</html>
