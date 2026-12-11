@@ -16,7 +16,7 @@ veil-dimensions: true
 suburb-ceilings: false
 fauna-density: 1.0
 datapack-auto-download: true
-datapack-url: https://github.com/notapossibilityofafuture/AeroRuins/releases/download/v2.3.2/AeroRuins-datapack-v2.3.2.zip
+datapack-url: https://github.com/notapossibilityofafuture/AeroRuins/releases/download/v2.3.3/AeroRuins-datapack-v2.3.3.zip
 datapack-file-name: aeroruins-datapack.zip
 datapack-timeout-seconds: 30
 datapack-max-size-mb: 64

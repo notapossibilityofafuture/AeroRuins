@@ -38,7 +38,7 @@ jobs:
           mkdir -p build/release/datapack
           python tools/gen_world.py build/release/datapack build/release/Climate.kt
           python tools/gen_loot.py build/release/datapack
-          python tools/package_datapack.py build/release/datapack "build/release/AeroRuins-datapack-${GITHUB_REF_NAME#v}.zip"
+          python tools/package_datapack.py build/release/datapack "build/release/AeroRuins-datapack-v${GITHUB_REF_NAME#v}.zip"
 
       - name: Publish GitHub release
         env:
@@ -48,6 +48,6 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           gh release create "$GITHUB_REF_NAME" \
             "build/libs/AeroRuins-${version}.jar" \
-            "build/release/AeroRuins-datapack-${version}.zip" \
+            "build/release/AeroRuins-datapack-v${version}.zip" \
             --title "AeroRuins ${version}" \
             --generate-notes
